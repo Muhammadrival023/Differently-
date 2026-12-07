@@ -17,10 +17,15 @@ import { AiCompanionView } from './components/AiCompanionView';
 import { CoachingView } from './components/CoachingView';
 import { TutorialModal } from './components/TutorialModal';
 import { StickerBookModal } from './components/StickerBookModal';
+import { HelpCenterView } from './components/HelpCenterView';
+import { FocusModeView } from './components/FocusModeView';
+import { EmotionJournalView } from './components/EmotionJournalView';
+import { DonePileView } from './components/DonePileView';
+import { DataBackupView } from './components/DataBackupView';
 import { ToastHost, showToast } from './components/Toast';
 
 import { 
-  Task, Routine, TrackerItem, BrainDumpNote, Article, ChatMessage, Project, Sticker 
+  Task, Routine, TrackerItem, BrainDumpNote, Article, ChatMessage, Project, Sticker, EmotionEntry 
 } from './types';
 import { 
   INITIAL_ARTICLES, INITIAL_TRACKERS, INITIAL_ROUTINES, INITIAL_STICKERS, INITIAL_PROJECTS 
@@ -54,39 +59,114 @@ function localDateKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Reset harian: rutinitas 'daily' dan tracker HANYA berlaku satu hari.
-// Dulu completedToday/completed tidak pernah direset — sekali dicentang,
-// selamanya tercoret. Reset berjalan sekali per hari (berdasarkan tanggal
-// lokal), hanya untuk rutinitas harian; mingguan/bulanan tidak ikut direset.
-let dailyResetDone = false;
-function ensureDailyReset() {
-  if (dailyResetDone) return;
-  dailyResetDone = true;
+// Kunci minggu ISO (Senin = awal minggu) dan bulan lokal.
+function weekKey(d = new Date()) {
+  const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const day = (date.getDay() + 6) % 7; // Senin=0
+  date.setDate(date.getDate() - day + 3); // Kamis minggu ini
+  const firstThu = new Date(date.getFullYear(), 0, 4);
+  const firstDay = (firstThu.getDay() + 6) % 7;
+  firstThu.setDate(firstThu.getDate() - firstDay + 3);
+  const week = 1 + Math.round((date.getTime() - firstThu.getTime()) / (7 * 24 * 3600 * 1000));
+  return `${date.getFullYear()}-W${String(week).padStart(2, '0')}`;
+}
+
+function monthKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function loadStringList(key: string, fallback: string[]): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : null;
+    return Array.isArray(parsed) ? parsed : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+// Reset otomatis: rutinitas 'daily' + tracker reset tiap hari; 'weekly'
+// reset tiap Senin (minggu ISO baru); 'monthly' reset tiap tanggal 1.
+// Dulu hanya daily yang direset — mingguan/bulanan tidak pernah direset,
+// sekali dicentang selamanya tercoret. Setiap reset berjalan sekali per
+// periode (berdasarkan tanggal lokal).
+let resetsDone = false;
+function ensureResets() {
+  if (resetsDone) return;
+  resetsDone = true;
   try {
     const today = localDateKey();
-    if (localStorage.getItem('differently_last_reset_date') === today) return;
-    localStorage.setItem('differently_last_reset_date', today);
-    const routines = loadList<Routine>('differently_routines', []);
-    if (routines.length > 0) {
-      localStorage.setItem(
-        'differently_routines',
-        JSON.stringify(
-          routines.map((r) =>
-            r.frequency === 'daily' ? { ...r, completedToday: false } : r
+    if (localStorage.getItem('differently_last_reset_date') !== today) {
+      localStorage.setItem('differently_last_reset_date', today);
+      const routines = loadList<Routine>('differently_routines', []);
+      if (routines.length > 0) {
+        localStorage.setItem(
+          'differently_routines',
+          JSON.stringify(
+            routines.map((r) =>
+              r.frequency === 'daily' ? { ...r, completedToday: false } : r
+            )
           )
-        )
-      );
+        );
+      }
+      const trackers = loadList<TrackerItem>('differently_trackers', []);
+      if (trackers.length > 0) {
+        localStorage.setItem(
+          'differently_trackers',
+          JSON.stringify(trackers.map((t) => ({ ...t, completed: false })))
+        );
+      }
     }
-    const trackers = loadList<TrackerItem>('differently_trackers', []);
-    if (trackers.length > 0) {
-      localStorage.setItem(
-        'differently_trackers',
-        JSON.stringify(trackers.map((t) => ({ ...t, completed: false })))
-      );
+    const wk = weekKey();
+    if (localStorage.getItem('differently_last_reset_week') !== wk) {
+      localStorage.setItem('differently_last_reset_week', wk);
+      const routines = loadList<Routine>('differently_routines', []);
+      if (routines.length > 0) {
+        localStorage.setItem(
+          'differently_routines',
+          JSON.stringify(
+            routines.map((r) =>
+              r.frequency === 'weekly' ? { ...r, completedToday: false } : r
+            )
+          )
+        );
+      }
+    }
+    const mo = monthKey();
+    if (localStorage.getItem('differently_last_reset_month') !== mo) {
+      localStorage.setItem('differently_last_reset_month', mo);
+      const routines = loadList<Routine>('differently_routines', []);
+      if (routines.length > 0) {
+        localStorage.setItem(
+          'differently_routines',
+          JSON.stringify(
+            routines.map((r) =>
+              r.frequency === 'monthly' ? { ...r, completedToday: false } : r
+            )
+          )
+        );
+      }
     }
   } catch {
     // Abaikan — data rusak ditangani loadState/loadList di bawah.
   }
+}
+
+// "Streak lembut": rangkaian hari aktif (hari dengan >=1 penyelesaian).
+// Putus sehari tidak menghapus progres — rangkaian dihitung dari hari
+// aktif terakhir yang berurutan, dan total hari aktif tetap tersimpan.
+function gentleStreak(days: string[]): number {
+  if (days.length === 0) return 0;
+  const set = new Set(days);
+  let streak = 0;
+  const d = new Date();
+  // Bila hari ini belum aktif, hitung dari kemarin (masih dalam rangkaian).
+  if (!set.has(localDateKey(d))) d.setDate(d.getDate() - 1);
+  while (set.has(localDateKey(d))) {
+    streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  return streak;
 }
 
 export default function App() {
@@ -106,12 +186,12 @@ export default function App() {
   });
 
   const [routines, setRoutines] = useState<Routine[]>(() => {
-    ensureDailyReset();
+    ensureResets();
     return loadList<Routine>('differently_routines', INITIAL_ROUTINES);
   });
 
   const [trackers, setTrackers] = useState<TrackerItem[]>(() => {
-    ensureDailyReset();
+    ensureResets();
     return loadList<TrackerItem>('differently_trackers', INITIAL_TRACKERS);
   });
 
@@ -148,6 +228,47 @@ export default function App() {
     return Number.isFinite(n) ? n : 1;
   });
 
+  // Hari aktif (untuk "Streak Lembut"): tanggal lokal dengan >=1 penyelesaian.
+  const [activeDays, setActiveDays] = useState<string[]>(() =>
+    loadStringList('differently_active_days', [])
+  );
+
+  // Jurnal Emosi 1 Menit: hanya mencatat perasaan + pemicu, tanpa label
+  // diagnosis dan tanpa saran terapi.
+  const [emotions, setEmotions] = useState<EmotionEntry[]>(() =>
+    loadList<EmotionEntry>('differently_emotions', [])
+  );
+
+  // Pengingat lembut "Kembali ke Tugas": bila pengguna kembali setelah
+  // pergi >=15 menit dan masih ada tugas penting-mendesak yang belum
+  // selesai, sapa dengan lembut — tanpa rasa bersalah, sekali per kembali.
+  useEffect(() => {
+    try {
+      const last = localStorage.getItem('differently_last_active_at');
+      const now = Date.now();
+      if (last) {
+        const gapMin = (now - parseInt(last, 10)) / 60000;
+        if (gapMin >= 15) {
+          const ts = loadList<Task>('differently_tasks', []);
+          if (ts.some((t) => !t.completed && t.priority === 'important-urgent')) {
+            showToast('Kamu sempat pergi sebentar — tugasmu masih menunggu dengan tenang. 🌿');
+          }
+        }
+      }
+      localStorage.setItem('differently_last_active_at', String(now));
+      const markActive = () =>
+        localStorage.setItem('differently_last_active_at', String(Date.now()));
+      document.addEventListener('visibilitychange', markActive);
+      window.addEventListener('beforeunload', markActive);
+      return () => {
+        document.removeEventListener('visibilitychange', markActive);
+        window.removeEventListener('beforeunload', markActive);
+      };
+    } catch {
+      // Abaikan — pengingat ini opsional.
+    }
+  }, []);
+
   // Save to localStorage on change
   useEffect(() => { localStorage.setItem('differently_tasks', JSON.stringify(tasks)); }, [tasks]);
   useEffect(() => { localStorage.setItem('differently_routines', JSON.stringify(routines)); }, [routines]);
@@ -159,11 +280,18 @@ export default function App() {
   useEffect(() => { localStorage.setItem('differently_stickers', JSON.stringify(stickers)); }, [stickers]);
   useEffect(() => { localStorage.setItem('differently_completed_count', completedCount.toString()); }, [completedCount]);
   useEffect(() => { localStorage.setItem('differently_user_level', userLevel.toString()); }, [userLevel]);
+  useEffect(() => { localStorage.setItem('differently_active_days', JSON.stringify(activeDays)); }, [activeDays]);
+  useEffect(() => { localStorage.setItem('differently_emotions', JSON.stringify(emotions)); }, [emotions]);
 
   // Gamification unlock helper
   const triggerCompletionReward = () => {
     const newCount = completedCount + 1;
     setCompletedCount(newCount);
+    // Catat hari ini sebagai hari aktif (untuk Streak Lembut).
+    const today = localDateKey();
+    setActiveDays((prev) =>
+      prev.includes(today) ? prev : [...prev.slice(-89), today]
+    );
     if (newCount % 5 === 0) {
       // Level dihitung dari jumlah penyelesaian (deterministik), bukan dari
       // nilai closure userLevel yang bisa basi bila dua penyelesaian
@@ -283,6 +411,22 @@ export default function App() {
     setTasks([...formatted, ...tasks]);
   };
 
+  // Emotion Journal actions — hanya mencatat, tanpa diagnosis/saran terapi.
+  const handleAddEmotion = (entry: Omit<EmotionEntry, 'id' | 'date' | 'time'>) => {
+    const now = new Date();
+    const newEntry: EmotionEntry = {
+      id: uid('emo'),
+      ...entry,
+      date: localDateKey(now),
+      time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
+    };
+    setEmotions([newEntry, ...emotions]);
+  };
+
+  const handleDeleteEmotion = (id: string) => {
+    setEmotions(emotions.filter((e) => e.id !== id));
+  };
+
   // Project actions
   const handleAddProject = (proj: Omit<Project, 'id'>) => {
     const newProj: Project = {
@@ -308,6 +452,8 @@ export default function App() {
         setActiveTab={setActiveTab}
         userLevel={userLevel}
         completedCount={completedCount}
+        streak={gentleStreak(activeDays)}
+        activeDaysCount={activeDays.length}
         stickers={stickers}
         projects={projects}
         onOpenStickerBook={() => setIsStickerBookOpen(true)}
@@ -431,11 +577,46 @@ export default function App() {
             onUpdateMessage={(id, text) => setMessages(prev => prev.map(m => m.id === id ? { ...m, text } : m))}
             onClearMessages={() => setMessages(prev => prev.filter(m => m.mode !== 'curhat'))}
             onAddTask={(title) => handleAddTask(title)}
+            onOpenHelp={() => setActiveTab('help')}
             onBack={() => setActiveTab('home')}
           />
         )}
         {activeTab === 'coaching' && (
           <CoachingView
+            onBack={() => setActiveTab('home')}
+          />
+        )}
+        {activeTab === 'focus' && (
+          <FocusModeView
+            tasks={tasks}
+            onToggleTask={handleToggleTask}
+            onStartTimer={() => setActiveTab('timer')}
+            onBack={() => setActiveTab('home')}
+          />
+        )}
+        {activeTab === 'emotions' && (
+          <EmotionJournalView
+            entries={emotions}
+            onAddEmotion={handleAddEmotion}
+            onDeleteEmotion={handleDeleteEmotion}
+            onOpenHelp={() => setActiveTab('help')}
+            onBack={() => setActiveTab('home')}
+          />
+        )}
+        {activeTab === 'donepile' && (
+          <DonePileView
+            tasks={tasks}
+            completedCount={completedCount}
+            onBack={() => setActiveTab('home')}
+          />
+        )}
+        {activeTab === 'help' && (
+          <HelpCenterView
+            onBack={() => setActiveTab('home')}
+          />
+        )}
+        {activeTab === 'backup' && (
+          <DataBackupView
             onBack={() => setActiveTab('home')}
           />
         )}

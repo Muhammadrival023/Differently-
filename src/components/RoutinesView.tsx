@@ -49,6 +49,13 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         <h1 className="text-xl font-bold text-[#F5EFEA]">Rutinitas Harian ADHD</h1>
       </div>
 
+      {/* Reset otomatis: harian reset tiap pagi, mingguan tiap Senin,
+          bulanan tiap tanggal 1 — kemarin selesai, hari ini mulai lagi. */}
+      <p className="text-xs text-[#9E9289] leading-relaxed mb-6 bg-[#221B17] border border-[#3A302A] rounded-2xl px-4 py-3">
+        Rutinitasmu reset sendiri: harian tiap pagi, mingguan tiap Senin, bulanan tiap tanggal 1.
+        Yang kemarin selesai tidak perlu dicentang ulang — hari ini mulai lagi dengan tenang.
+      </p>
+
       {/* Add Routine Form */}
       <div className="bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 mb-8 shadow-xl">
         <h3 className="text-sm font-semibold text-[#F5EFEA] mb-4 flex items-center gap-2">

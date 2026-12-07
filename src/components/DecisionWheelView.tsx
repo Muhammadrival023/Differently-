@@ -95,6 +95,32 @@ export const DecisionWheelView: React.FC<DecisionWheelViewProps> = ({
           )}
         </div>
       </div>
+
+      {/* Daftar tugas aktif — roda memilih dari sini; tugas yang dipilih
+          hanya pindah ke timer, tidak ditandai selesai. */}
+      <div className="mt-8 bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 shadow-xl">
+        <h3 className="text-sm font-bold text-[#F5EFEA] mb-3">
+          Tugas aktif yang bisa dipilih roda ({activeTasks.length})
+        </h3>
+        {activeTasks.length === 0 ? (
+          <p className="text-xs text-[#9E9289]">Belum ada tugas aktif. Tambahkan tugas dulu di Layar Utama atau Matriks Prioritas.</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {activeTasks.map((t) => (
+              <span
+                key={t.id}
+                className={`text-xs px-3 py-1.5 rounded-full border ${
+                  selectedTask?.id === t.id
+                    ? 'bg-[#E68A3E] text-white border-[#E68A3E]'
+                    : 'bg-[#1A1512] text-[#9E9289] border-[#3A302A]'
+                }`}
+              >
+                {t.title}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

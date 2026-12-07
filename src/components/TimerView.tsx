@@ -15,6 +15,14 @@ export const TimerView: React.FC<TimerViewProps> = ({ onBack, onCompleteSession 
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [volume, setVolume] = useState<number>(0.5);
   const [activeAmbient, setActiveAmbient] = useState<string | null>(null);
+  const [ritualOpen, setRitualOpen] = useState<boolean>(false);
+
+  const ritualSteps = [
+    { time: '0–30 dtk', text: 'Berhenti sejenak. Tarik napas pelan — tugas lama sudah selesai bagiannya untuk sekarang.' },
+    { time: '30–60 dtk', text: 'Tulis di mana kamu berhenti (satu baris saja) supaya besok tidak perlu mengingat-ingat.' },
+    { time: '60–90 dtk', text: 'Pilih SATU langkah kecil dari tugas berikutnya — yang paling mudah dimulai.' },
+    { time: '90–120 dtk', text: 'Nyalakan timer di atas dan mulai langkah kecil itu. Tidak perlu sempurna, cukup mulai.' },
+  ];
 
   const focusPresets = [3, 5, 10, 15, 25, 45, 60];
   const breakPresets = [3, 5, 10, 15];
@@ -224,6 +232,30 @@ export const TimerView: React.FC<TimerViewProps> = ({ onBack, onCompleteSession 
             />
           </div>
         </div>
+      </div>
+
+      {/* Ritual Transisi 2 Menit — pindah tugas terasa berat? Lewati ritual
+          singkat ini sebelum memulai sesi berikutnya. */}
+      <div className="bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 shadow-xl mt-8">
+        <button
+          onClick={() => setRitualOpen(!ritualOpen)}
+          className="w-full flex items-center justify-between text-left"
+        >
+          <span className="text-sm font-bold text-[#F5EFEA] flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#E68A3E]" /> Ritual Transisi 2 Menit — pindah tugas tanpa tersangkut
+          </span>
+          <span className="text-xs text-[#E68A3E] font-medium">{ritualOpen ? 'Tutup ▲' : 'Buka ▼'}</span>
+        </button>
+        {ritualOpen && (
+          <div className="mt-5 space-y-3">
+            {ritualSteps.map((s, i) => (
+              <div key={i} className="flex items-start gap-3 bg-[#1A1512] border border-[#3A302A] rounded-2xl p-4">
+                <span className="text-xs font-mono text-[#E68A3E] font-bold shrink-0 pt-0.5 w-20">{s.time}</span>
+                <p className="text-sm text-[#F5EFEA] leading-relaxed">{s.text}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

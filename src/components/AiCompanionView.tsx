@@ -9,6 +9,7 @@ interface AiCompanionViewProps {
   onUpdateMessage: (id: string, text: string) => void;
   onClearMessages: () => void;
   onAddTask: (title: string) => void;
+  onOpenHelp: () => void;
   onBack: () => void;
 }
 
@@ -18,6 +19,7 @@ export const AiCompanionView: React.FC<AiCompanionViewProps> = ({
   onUpdateMessage,
   onClearMessages,
   onAddTask,
+  onOpenHelp,
   onBack,
 }) => {
   const [activeTab, setActiveTab] = useState<'scientific' | 'curhat'>('scientific');
@@ -185,16 +187,22 @@ export const AiCompanionView: React.FC<AiCompanionViewProps> = ({
         )}
       </div>
 
-      {/* Description banner */}
+      {/* Description banner — batas ditulis jelas di dalam fitur:
+          pendengar, bukan terapis; rujukan ilmiah bisa keliru. */}
       <div className={`p-4 rounded-2xl border mb-6 text-xs ${
         activeTab === 'scientific' 
           ? 'bg-[#261F1B] border-[#3A302A] text-[#9E9289]' 
           : 'bg-[#221B17] border-[#E68A3E]/30 text-[#F5EFEA]/80'
       }`}>
         {activeTab === 'scientific' ? (
-          <span>🧠 <strong>Tanya Ilmiah:</strong> Edukator neurosains dan psikologi ADHD yang didukung rujukan jurnal kredibel.</span>
+          <span>🧠 <strong>Tanya Ilmiah:</strong> Edukator neurosains dan psikologi ADHD yang didukung rujukan jurnal kredibel. <strong className="text-[#F5EFEA]">Rujukan dari AI bisa keliru — periksa sebelum dipakai sebagai kutipan.</strong></span>
         ) : (
-          <span>🤗 <strong>Mode Curhat:</strong> Ruang aman penuh empati tanpa penghakiman. Validasi dulu, bernapaslah perlahan.</span>
+          <span>🤗 <strong>Mode Curhat:</strong> Ruang aman penuh empati tanpa penghakiman. Validasi dulu, bernapaslah perlahan. <strong className="text-[#F5EFEA]">Aku teman yang mendengarkan, bukan terapis.</strong> Bila yang kamu rasakan terasa berat atau butuh bantuan profesional,{' '}
+            <button onClick={onOpenHelp} className="text-[#E68A3E] font-semibold hover:underline">
+              lihat Pusat Bantuan
+            </button>
+            .
+          </span>
         )}
       </div>
 

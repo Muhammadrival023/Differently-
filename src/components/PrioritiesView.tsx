@@ -4,7 +4,7 @@ import { Task } from '../types';
 
 interface PrioritiesViewProps {
   tasks: Task[];
-  onAddTask: (title: string, priority?: string) => void;
+  onAddTask: (title: string, priority?: string, dueDate?: string) => void;
   onToggleTask: (id: string) => void;
   onDeleteTask: (id: string) => void;
   onBack: () => void;
@@ -19,12 +19,14 @@ export const PrioritiesView: React.FC<PrioritiesViewProps> = ({
 }) => {
   const [newTitle, setNewTitle] = useState('');
   const [selectedQuadrant, setSelectedQuadrant] = useState<Task['priority']>('important-urgent');
+  const [dueDate, setDueDate] = useState('');
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
-    onAddTask(newTitle.trim(), selectedQuadrant);
+    onAddTask(newTitle.trim(), selectedQuadrant, dueDate || undefined);
     setNewTitle('');
+    setDueDate('');
   };
 
   const quadrants = [
@@ -46,9 +48,17 @@ export const PrioritiesView: React.FC<PrioritiesViewProps> = ({
         <h1 className="text-xl font-bold text-[#F5EFEA]">Matriks Prioritas Eisenhower</h1>
       </div>
 
+      {/* Ringkasan: mulai dari mana */}
+      <div className="bg-[#221B17] border border-[#E68A3E]/30 rounded-2xl px-5 py-3.5 mb-8 text-xs text-[#9E9289] leading-relaxed">
+        Satu layar, empat kuadran — mana yang penting, mana yang cuma mendesak.{' '}
+        {tasks.filter(t => !t.completed && t.priority === 'important-urgent').length > 0
+          ? `Mulai dari kuadran Penting & Mendesak (${tasks.filter(t => !t.completed && t.priority === 'important-urgent').length} tugas menunggu).`
+          : 'Tidak ada yang mendesak saat ini — kuadran Penting, Tidak Mendesak adalah tempat terbaik untuk bekerja dengan tenang.'}
+      </div>
+
       {/* Add Task bar */}
       <div className="bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 mb-8 shadow-xl">
-        <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-5 gap-4">
           <input
             type="text"
             value={newTitle}
@@ -66,6 +76,13 @@ export const PrioritiesView: React.FC<PrioritiesViewProps> = ({
             <option value="not-important-urgent">Tidak Penting, Mendesak</option>
             <option value="not-important-not-urgent">Tidak Penting & Tidak Mendesak</option>
           </select>
+          <input
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            title="Tenggat (opsional)"
+            className="bg-[#1A1512] border border-[#3A302A] rounded-xl px-3 py-3 text-sm text-[#F5EFEA] focus:outline-hidden focus:border-[#E68A3E]"
+          />
           <button
             type="submit"
             className="px-5 py-3 bg-gradient-to-r from-[#E68A3E] to-[#C26820] text-white text-xs font-semibold rounded-xl shadow-md hover:from-[#F2994A]"
@@ -115,6 +132,11 @@ export const PrioritiesView: React.FC<PrioritiesViewProps> = ({
                           <span className={`text-sm ${task.completed ? 'line-through text-[#9E9289]' : 'text-[#F5EFEA]'}`}>
                             {task.title}
                           </span>
+                          {task.dueDate && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#1A1512] text-[#E68A3E] font-medium shrink-0">
+                              {task.dueDate}
+                            </span>
+                          )}
                         </div>
                         <button
                           onClick={() => onDeleteTask(task.id)}

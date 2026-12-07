@@ -1,7 +1,8 @@
 import React from 'react';
 import {
   Brain, Clock, ListTodo, Grid2X2, CheckCircle2, FileText, Sparkles,
-  Compass, Heart, PhoneCall, HelpCircle, Plus, Award, X, Calendar as CalendarIcon
+  Compass, Heart, PhoneCall, HelpCircle, Plus, Award, X, Calendar as CalendarIcon,
+  Focus, Smile, Archive, LifeBuoy, Download
 } from 'lucide-react';
 import { Sticker, Project } from '../types';
 
@@ -12,6 +13,8 @@ interface SidebarProps {
   setActiveTab: (tab: string) => void;
   userLevel: number;
   completedCount: number;
+  streak: number;
+  activeDaysCount: number;
   stickers: Sticker[];
   projects: Project[];
   onOpenStickerBook: () => void;
@@ -26,6 +29,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setActiveTab,
   userLevel,
   completedCount,
+  streak,
+  activeDaysCount,
   stickers,
   projects,
   onOpenStickerBook,
@@ -38,6 +43,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const menuItems = [
     { id: 'home', label: 'Layar Utama', icon: Brain },
     { id: 'timer', label: 'Timer Fokus & Pomodoro', icon: Clock },
+    { id: 'focus', label: 'Mode Fokus — Satu Tugas', icon: Focus },
     { id: 'routines', label: 'Rutinitas', icon: ListTodo },
     { id: 'priorities', label: 'Prioritas (Matriks)', icon: Grid2X2 },
     { id: 'trackers', label: 'Tracker Harian', icon: CheckCircle2 },
@@ -46,10 +52,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'timeawareness', label: 'Rasa Waktu', icon: Compass },
     { id: 'warmup', label: 'Nyalakan (Warm-up)', icon: Sparkles },
     { id: 'calendar', label: 'Kalender', icon: CalendarIcon },
+    { id: 'emotions', label: 'Jurnal Emosi 1 Menit', icon: Smile },
+    { id: 'donepile', label: 'Done Pile', icon: Archive },
     { id: 'articles', label: 'Artikel Harian ADHD', icon: FileText },
     { id: 'explore', label: 'Eksplorasi ADHD (Live & Arsip)', icon: Sparkles },
     { id: 'aicompanion', label: 'Teman AI (Edukasi & Curhat)', icon: Heart },
     { id: 'coaching', label: 'ADHD Coaching', icon: PhoneCall },
+    { id: 'help', label: 'Pusat Bantuan', icon: LifeBuoy },
+    { id: 'backup', label: 'Ekspor & Cadangan Data', icon: Download },
     { id: 'tutorial', label: 'Tutorial Interaktif', icon: HelpCircle },
   ];
 
@@ -114,6 +124,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {unlockedStickersCount}/{stickers.length}
               </span>
             </button>
+
+            {/* Streak Lembut: rangkaian hari aktif tanpa hukuman. Putus
+                sehari tidak menghapus progres — total hari aktif tetap
+                tersimpan, dan kembali kapan saja tetap dihitung. */}
+            <div className="mt-3 bg-[#1A1512] border border-[#3A302A] rounded-xl px-3 py-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-[#9E9289]">🌿 Rangkaian lembut</span>
+                <span className="text-[#F5EFEA] font-semibold">
+                  {streak > 0 ? `${streak} hari` : 'mulai hari ini'}
+                </span>
+              </div>
+              <p className="text-[11px] text-[#9E9289]/80 mt-1 leading-relaxed">
+                {activeDaysCount} hari aktif tercatat. Putus sehari? Tidak apa-apa — mulai lagi kapan saja.
+              </p>
+            </div>
           </div>
         </div>
 

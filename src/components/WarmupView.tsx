@@ -9,12 +9,28 @@ interface WarmupViewProps {
 // Labirin 5x5 nyata (1 = dinding). Start (0,0), goal (4,4).
 // Dulu: tab "Labirin Otak" hanya menampilkan pesan "berhasil diselesaikan"
 // + tombol yang langsung menandai selesai tanpa permainan apa pun.
-const MAZE_WALLS: Record<string, boolean> = {
-  '0,2': true,
-  '1,0': true, '1,2': true, '1,4': true,
-  '3,1': true, '3,2': true, '3,3': true,
-  '4,3': true,
-};
+// Variasi: 3 tata letak dinding (semua sudah dicek bisa diselesaikan).
+const MAZE_LAYOUTS: Array<Record<string, boolean>> = [
+  {
+    '0,2': true,
+    '1,0': true, '1,2': true, '1,4': true,
+    '3,1': true, '3,2': true, '3,3': true,
+    '4,3': true,
+  },
+  {
+    '0,2': true, '0,4': true,
+    '1,4': true,
+    '2,2': true, '2,3': true,
+    '3,0': true,
+    '4,0': true, '4,3': true,
+  },
+  {
+    '0,3': true, '0,4': true,
+    '1,3': true, '1,4': true,
+    '2,0': true, '2,3': true,
+    '4,2': true, '4,3': true,
+  },
+];
 const MAZE_SIZE = 5;
 const MAZE_START = { r: 0, c: 0 };
 const MAZE_GOAL = { r: 4, c: 4 };
@@ -23,6 +39,7 @@ export const WarmupView: React.FC<WarmupViewProps> = ({ onBack, onStartFocus }) 
   const [tab, setTab] = useState<'arrows' | 'maze'>('arrows');
   const [arrows, setArrows] = useState<string[]>(['↑', '→', '↓', '←', '↑', '→']);
   const [completed, setCompleted] = useState(false);
+  const [mazeLayout, setMazeLayout] = useState(0);
   const [mazePos, setMazePos] = useState(MAZE_START);
   const [mazeSteps, setMazeSteps] = useState(0);
 
@@ -30,11 +47,11 @@ export const WarmupView: React.FC<WarmupViewProps> = ({ onBack, onStartFocus }) 
     const nr = mazePos.r + dr;
     const nc = mazePos.c + dc;
     if (nr < 0 || nr >= MAZE_SIZE || nc < 0 || nc >= MAZE_SIZE) return;
-    if (MAZE_WALLS[`${nr},${nc}`]) return;
+    if (MAZE_LAYOUTS[mazeLayout][`${nr},${nc}`]) return;
     setMazePos({ r: nr, c: nc });
     setMazeSteps((s) => s + 1);
     if (nr === MAZE_GOAL.r && nc === MAZE_GOAL.c) setCompleted(true);
-  }, [mazePos]);
+  }, [mazePos, mazeLayout]);
 
   // Gerakkan dengan tombol panah keyboard saat tab labirin aktif.
   useEffect(() => {
@@ -50,6 +67,13 @@ export const WarmupView: React.FC<WarmupViewProps> = ({ onBack, onStartFocus }) 
   }, [tab, completed, moveMaze]);
 
   const resetMaze = () => {
+    setMazePos(MAZE_START);
+    setMazeSteps(0);
+    setCompleted(false);
+  };
+
+  const nextMaze = () => {
+    setMazeLayout((l) => (l + 1) % MAZE_LAYOUTS.length);
     setMazePos(MAZE_START);
     setMazeSteps(0);
     setCompleted(false);
@@ -125,11 +149,11 @@ export const WarmupView: React.FC<WarmupViewProps> = ({ onBack, onStartFocus }) 
         ) : (
           <div className="my-6">
             <p className="text-xs text-[#9E9289] mb-2">Bawa titik oranye ke bendera 🏁 — pakai tombol panah atau keyboard:</p>
-            <p className="text-[11px] text-[#E68A3E] mb-4">Langkah: {mazeSteps}</p>
+            <p className="text-[11px] text-[#E68A3E] mb-4">Labirin {mazeLayout + 1} dari {MAZE_LAYOUTS.length} • Langkah: {mazeSteps}</p>
             <div className="grid grid-cols-5 gap-1.5 w-64 h-64 mx-auto mb-6">
               {Array.from({ length: MAZE_SIZE }, (_, r) =>
                 Array.from({ length: MAZE_SIZE }, (_, c) => {
-                  const isWall = !!MAZE_WALLS[`${r},${c}`];
+                  const isWall = !!MAZE_LAYOUTS[mazeLayout][`${r},${c}`];
                   const isPlayer = mazePos.r === r && mazePos.c === c;
                   const isGoal = MAZE_GOAL.r === r && MAZE_GOAL.c === c;
                   return (
@@ -168,6 +192,9 @@ export const WarmupView: React.FC<WarmupViewProps> = ({ onBack, onStartFocus }) 
               </div>
               <button onClick={resetMaze} className="mt-3 text-xs text-[#9E9289] hover:text-[#F5EFEA] underline">
                 Ulangi labirin
+              </button>
+              <button onClick={nextMaze} className="mt-1 text-xs text-[#E68A3E] hover:underline font-medium">
+                Labirin baru (tata letak lain) →
               </button>
             </div>
           </div>

@@ -20,6 +20,7 @@ export const TrackersView: React.FC<TrackersViewProps> = ({
   const [time, setTime] = useState('12:00');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<TrackerItem['category']>('water');
+  const [filter, setFilter] = useState<'all' | TrackerItem['category']>('all');
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -35,6 +36,10 @@ export const TrackersView: React.FC<TrackersViewProps> = ({
   };
 
   const completedCount = trackers.filter(t => t.completed).length;
+  const categoryLabel = (c: TrackerItem['category']) =>
+    c === 'water' ? 'Air' : c === 'meal' ? 'Makan' : c === 'med' ? 'Obat / Vitamin' : c === 'snack' ? 'Camilan' : 'Kustom';
+  const shownTrackers = filter === 'all' ? trackers : trackers.filter(t => t.category === filter);
+  const filters: Array<'all' | TrackerItem['category']> = ['all', 'water', 'meal', 'med', 'snack', 'custom'];
 
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8 flex flex-col min-h-screen">
@@ -114,8 +119,28 @@ export const TrackersView: React.FC<TrackersViewProps> = ({
       </div>
 
       {/* Tracker list */}
+      <div className="flex flex-wrap gap-2 mb-4">
+        {filters.map((f) => {
+          const n = f === 'all' ? trackers.length : trackers.filter(t => t.category === f).length;
+          return (
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                filter === f ? 'bg-[#E68A3E] text-white' : 'bg-[#261F1B] text-[#9E9289] hover:text-[#F5EFEA] border border-[#3A302A]'
+              }`}
+            >
+              {f === 'all' ? 'Semua' : categoryLabel(f)} ({n})
+            </button>
+          );
+        })}
+      </div>
       <div className="space-y-3">
-        {trackers.map(item => (
+        {shownTrackers.length === 0 ? (
+          <div className="text-center py-8 text-xs text-[#9E9289] bg-[#261F1B]/40 rounded-2xl border border-[#2A231F]">
+            Tidak ada tracker pada kategori ini.
+          </div>
+        ) : shownTrackers.map(item => (
           <div
             key={item.id}
             className="flex items-center justify-between p-4 bg-[#261F1B] border border-[#3A302A] rounded-2xl shadow-md hover:border-[#E68A3E]/40 transition-colors"

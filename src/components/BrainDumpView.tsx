@@ -35,6 +35,23 @@ export const BrainDumpView: React.FC<BrainDumpViewProps> = ({
     setContent('');
   };
 
+  // Pecah catatan menjadi tugas mikro. Bila AI tidak tersedia (tanpa key /
+  // offline / gagal), pecah secara lokal dari baris-baris catatan — jangan
+  // biarkan pengguna pulang dengan tangan kosong.
+  const breakdownOffline = (note: BrainDumpNote) => {
+    const lines = note.content
+      .split(/\n|;|•|- /)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 3)
+      .slice(0, 8);
+    if (lines.length === 0) {
+      showToast('Catatan ini belum bisa dipecah — tulis isinya per baris agar mudah dipecah.');
+      return;
+    }
+    onConvertNoteToTasks(lines);
+    showToast(`AI belum aktif — dipecah lokal menjadi ${lines.length} tugas mikro dari baris catatanmu.`);
+  };
+
   const handleGeminiBreakdown = async (note: BrainDumpNote) => {
     setLoadingId(note.id);
     try {
@@ -48,13 +65,13 @@ export const BrainDumpView: React.FC<BrainDumpViewProps> = ({
         onConvertNoteToTasks(data.tasks);
         showToast(`Berhasil membuat ${data.tasks.length} tugas mikro dari catatan ini!`);
       } else if (data.error) {
-        showToast(data.error);
+        breakdownOffline(note);
       } else {
         showToast('Belum ada tugas mikro yang bisa dibuat dari catatan ini.');
       }
     } catch (err) {
       console.error(err);
-      showToast('Gagal memecah tugas dengan AI. Coba lagi ya.');
+      breakdownOffline(note);
     } finally {
       setLoadingId(null);
     }
@@ -114,6 +131,9 @@ export const BrainDumpView: React.FC<BrainDumpViewProps> = ({
 
       {/* Notes List */}
       <div className="space-y-4">
+        <p className="text-xs text-[#9E9289] px-1">
+          {notes.length} catatan tersimpan • Tiap catatan bisa dipecah jadi tugas mikro — pakai AI bila aktif, atau dipecah lokal dari baris-baris catatanmu bila AI belum aktif.
+        </p>
         {notes.length === 0 ? (
           <div className="text-center py-12 text-sm text-[#9E9289] bg-[#261F1B]/40 rounded-3xl border border-[#2A231F]">
             Belum ada catatan brain dump. Tumpahkan isi kepalamu di atas! ✨

@@ -188,9 +188,19 @@ export const ExploreLiveView: React.FC<ExploreLiveViewProps> = ({ onBack, onAddT
             </p>
           </div>
         </div>
-        <span className="text-xs px-3 py-1.5 bg-[#1A1512] rounded-xl border border-[#3A302A] text-[#E68A3E] font-medium flex items-center gap-1">
-          <History className="w-3.5 h-3.5" /> {liveStatus === 'live' ? 'Live' : liveStatus === 'loading' ? 'Memuat…' : 'Arsip Offline'}
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-xs px-3 py-1.5 bg-[#1A1512] rounded-xl border border-[#3A302A] text-[#E68A3E] font-medium flex items-center gap-1">
+            <History className="w-3.5 h-3.5" /> {liveStatus === 'live' ? 'Live' : liveStatus === 'loading' ? 'Memuat…' : 'Arsip Offline'}
+          </span>
+          <button
+            onClick={fetchLive}
+            disabled={liveStatus === 'loading'}
+            className="text-xs px-3 py-1.5 bg-[#1A1512] rounded-xl border border-[#3A302A] text-[#9E9289] hover:text-[#F5EFEA] font-medium flex items-center gap-1.5 disabled:opacity-50"
+            title="Muat ulang hasil live"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Muat Ulang Live
+          </button>
+        </div>
       </div>
 
       {/* Search Bar & Tags */}
@@ -257,7 +267,7 @@ export const ExploreLiveView: React.FC<ExploreLiveViewProps> = ({ onBack, onAddT
       <div className="space-y-4">
         <div className="flex items-center justify-between px-2">
           <h3 className="text-sm font-bold text-[#9E9289] uppercase tracking-wider">Arsip Ringkasan Edukasi</h3>
-          <span className="text-xs text-[#E68A3E]">Menampilkan {Math.min(displayLimit, filteredArticles.length)} dari {filteredArticles.length}</span>
+          <span className="text-xs text-[#E68A3E]">Menampilkan {Math.min(displayLimit, filteredArticles.length)} dari {filteredArticles.length} • Arsip total {articlesDb.length} ringkasan</span>
         </div>
 
         <div className="space-y-4">

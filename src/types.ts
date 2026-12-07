@@ -58,6 +58,14 @@ export interface ChatMessage {
   journalReference?: string;
 }
 
+export interface EmotionEntry {
+  id: string;
+  date: string; // kunci tanggal lokal YYYY-MM-DD
+  time: string; // HH:MM
+  emotion: string;
+  trigger: string;
+}
+
 export interface Project {
   id: string;
   name: string;

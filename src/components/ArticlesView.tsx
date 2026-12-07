@@ -12,6 +12,21 @@ interface ArticlesViewProps {
   onOpenCoaching: () => void;
 }
 
+// Glosarium ADHD — definisi singkat dan netral, tanpa diagnosis dan tanpa
+// saran medis. Ditautkan dari artikel dan Explore.
+const GLOSSARY: Array<{ term: string; def: string }> = [
+  { term: 'Time blindness', def: 'Sulit merasakan berlalunya waktu — 5 menit bisa terasa seperti 1 jam, atau sebaliknya.' },
+  { term: 'Memori kerja', def: 'Papan tulis sementara di kepala untuk menyimpan dan mengolah informasi selagi bekerja.' },
+  { term: 'Hiperfokus', def: 'Tenggelam sangat dalam pada satu hal yang menarik, sampai lupa waktu dan sekitar.' },
+  { term: 'Fungsi eksekutif', def: 'Kumpulan kemampuan otak untuk merencanakan, mengingat, menahan impuls, dan mengatur emosi.' },
+  { term: 'Task paralysis', def: 'Keadaan membeku saat tugas terasa terlalu besar untuk dimulai.' },
+  { term: 'RSD (Rejection Sensitive Dysphoria)', def: 'Perasaan sakit yang intens saat merasa dikritik, ditolak, atau gagal memenuhi harapan.' },
+  { term: 'Body doubling', def: 'Mengerjakan tugas sambil ditemani orang lain (atau suara latar) agar fokus terjaga.' },
+  { term: 'Dopamine menu', def: 'Daftar aktivitas penyegar energi yang dipilih sadar, dari yang singkat sampai yang lebih lama.' },
+  { term: 'Prokrastinasi', def: 'Menunda tugas walau tahu ada tenggat — sering karena tugas terasa terlalu besar atau membingungkan.' },
+  { term: 'Regulasi emosi', def: 'Kemampuan mengenali, menamai, dan menenangkan perasaan sebelum perasaan itu mengambil alih.' },
+];
+
 export const ArticlesView: React.FC<ArticlesViewProps> = ({
   articles,
   onAddArticle,
@@ -27,6 +42,7 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
   const [isBionic, setIsBionic] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [expandedTerm, setExpandedTerm] = useState<string | null>(null);
 
   // Hentikan Text-to-Speech saat pengguna meninggalkan halaman artikel.
   // Dulu: suara terus membacakan setelah pindah tab.
@@ -267,8 +283,7 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
           <div className="bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 shadow-xl">
             <h3 className="text-sm font-bold text-[#F5EFEA] mb-3 flex items-center gap-2">
               <span className="text-base">📺</span> Rekomendasi Kreator ADHD (IG & YouTube)
-            </h3>
-            <p className="text-xs text-[#9E9289] mb-4">
+            </h3>            <p className="text-xs text-[#9E9289] mb-4">
               Sumber konten, edukasi visual, dan tips praktis terbaik seputar ADHD:
             </p>
             <div className="space-y-3 text-xs">
@@ -284,6 +299,30 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
                 <strong className="text-[#F5EFEA] block mb-0.5">Satu Persen (@satupersen_indonesia)</strong>
                 <span className="text-[#9E9289]">Platform edukasi psikologi & kehidupan untuk memahami manajemen diri, fokus, dan emosi.</span>
               </div>
+            </div>
+          </div>
+
+          {/* Glosarium ADHD — istilah yang sering muncul, dijelaskan singkat. */}
+          <div className="bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 shadow-xl">
+            <h3 className="text-sm font-bold text-[#F5EFEA] mb-1 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-[#E68A3E]" /> Glosarium ADHD
+            </h3>
+            <p className="text-[11px] text-[#9E9289] mb-3">Istilah yang sering muncul di artikel — ketuk untuk melihat artinya.</p>
+            <div className="space-y-1.5">
+              {GLOSSARY.map((g) => (
+                <div key={g.term} className="bg-[#1A1512] border border-[#3A302A] rounded-xl overflow-hidden">
+                  <button
+                    onClick={() => setExpandedTerm(expandedTerm === g.term ? null : g.term)}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 text-left"
+                  >
+                    <span className="text-xs font-semibold text-[#F5EFEA]">{g.term}</span>
+                    <span className="text-xs text-[#E68A3E]">{expandedTerm === g.term ? '▲' : '▼'}</span>
+                  </button>
+                  {expandedTerm === g.term && (
+                    <p className="px-3.5 pb-3 text-xs text-[#9E9289] leading-relaxed">{g.def}</p>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
 
