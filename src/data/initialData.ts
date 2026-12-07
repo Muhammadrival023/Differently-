@@ -12,7 +12,7 @@ export const INITIAL_ARTICLES: Article[] = [
       'Solusi terbaik: Turunkan ekspektasi, lakukan teknik "mikro-langkah" 2 menit.'
     ],
     content: `Pernahkah Anda menatap layar kosong selama berjam-jam, tahu persis apa yang harus dikerjakan, tetapi tangan terasa berat untuk bergerak? Ini bukan kemalasan. Ini adalah ADHD paralysis — kondisi di mana sistem eksekutif otak mengalami "traffic jam" kognitif.\n\nPada otak neurotypical, tugas dipecah secara otomatis dan dorongan dopamin mengalir saat mengantisipasi penyelesaian tugas. Pada otak ADHD, defisit neurotransmiter dopamin membuat tugas besar tampak seperti gunung Everest yang tidak berujung.\n\nStrategi mengatasi paralysis:\n1. Externalize your thoughts: Tuliskan semua kekacauan di kepala ke kertas.\n2. Reduksi ukuran tugas menjadi "langkah absurdly kecil" (misal: bukan "buat laporan", tapi "buka aplikasi Word dan ketik satu judul").\n3. Body Doubling: Bekerja di dekat orang lain atau menyalakan suara latar ambient.`,
-    journalReference: 'Journal of Attention Disorders (2024). "Executive Dysfunction and Task Initiation in Adult ADHD: A Neurobiological Perspective."',
+    journalReference: 'Bacaan lanjutan umum: Journal of Attention Disorders — artikel ini ringkasan edukasi, bukan kutipan paper spesifik.',
     bookmarked: true
   },
   {
@@ -26,7 +26,7 @@ export const INITIAL_ARTICLES: Article[] = [
       'Penggunaan visual timer dan alarm transisi adalah kunci utama adaptasi.'
     ],
     content: `Bagi kebanyakan orang, waktu berjalan linier seperti sungai yang mengalir konstan. Bagi individu ADHD, waktu terasa elastis: "Now" atau "Not Now". Jika sesuatu tidak terjadi sekarang, hal itu seolah tidak nyata.\n\nHal ini menjelaskan mengapa janji pukul 3 sore sering kali terasa sangat jauh di pagi hari, hingga tiba-tiba waktu tersisa 10 menit dan kepanikan melanda.\n\nSolusi Praktis:\n- Gunakan busur waktu visual (visual time awareness) yang memperlihatkan porsi waktu yang tersisa secara fisik.\n- Pasang alarm transisi 10 menit sebelum berangkat atau beralih aktivitas.`,
-    journalReference: 'DSM-5-TR & JAMA Psychiatry. "Temporal Processing Deficits and Time Perception in Neurodivergent Populations."',
+    journalReference: 'Bacaan lanjutan umum: DSM-5-TR & JAMA Psychiatry — artikel ini ringkasan edukasi, bukan kutipan paper spesifik.',
     bookmarked: false
   },
   {
@@ -40,7 +40,7 @@ export const INITIAL_ARTICLES: Article[] = [
       'Penting untuk mengenali dan memvalidasi emosi tanpa langsung menghakimi diri sendiri.'
     ],
     content: `Rejection Sensitive Dysphoria (RSD) memicu gelombang rasa sakit emosional yang intens ketika seseorang dengan ADHD merasa dikritik, diabaikan, atau gagal memenuhi ekspektasi orang lain.\n\nSistem saraf merespons situasi sosial ini dengan tingkat keparahan yang mirip dengan cedera fisik. Hal ini sering membuat individu ADHD menjadi perfectionist atau justru menghindari situasi sosial.\n\nCara mengatasi:\n- Berikan jeda 10 menit sebelum merespons kritik.\n- Sadari bahwa emosi ini adalah bagian dari neurobiologi ADHD, bukan cerminan nilai diri Anda sesungguhnya.`,
-    journalReference: 'The Lancet Psychiatry. "Emotional Dysregulation and Rejection Sensitivity in Adult ADHD Profiles."',
+    journalReference: 'Bacaan lanjutan umum: The Lancet Psychiatry — artikel ini ringkasan edukasi, bukan kutipan paper spesifik.',
     bookmarked: false
   },
   {
@@ -54,7 +54,7 @@ export const INITIAL_ARTICLES: Article[] = [
       'Membantu merencanakan stimulasi sehat sebelum kehabisan energi (dopamine crash).'
     ],
     content: `Bayangkan otak Anda seperti mobil hybrid yang membutuhkan jenis bahan bakar spesifik. Dopamine Menu adalah daftar personal aktivitas cepat yang memberi dorongan dopamin sehat tanpa memicu kecanduan layar atau doomscrolling.\n\nStruktur Menu:\n- **Appetizers (5 menit):** Peregangan, minum air dingin, mendengarkan 1 lagu favorit.\n- **Entrees (15-30 menit):** Jalan santai di taman, merapikan meja kerja.\n- **Sides (durasi fleksibel):** Lilin aromaterapi, pencahayaan hangat.\n- **Desserts (sesekali):** Makanan favorit atau camilan manis dalam porsi sadar.`,
-    journalReference: 'Journal of Clinical Psychology (2023). "Self-Regulation Strategies and Dopaminergic Rewards in ADHD Management."',
+    journalReference: 'Bacaan lanjutan umum: Journal of Clinical Psychology — artikel ini ringkasan edukasi, bukan kutipan paper spesifik.',
     bookmarked: true
   },
   {
@@ -68,7 +68,7 @@ export const INITIAL_ARTICLES: Article[] = [
       'Sangat efektif untuk mengatasi rasa kesepian saat bekerja jarak jauh.'
     ],
     content: `Body doubling adalah salah satu cheat code paling ampuh dalam produktivitas ADHD. Kehadiran fisik atau virtual seseorang yang juga sedang fokus mengerjakan sesuatu memberikan jangkar psikologis.\n\nAnda tidak merasa sendirian menghadapi gunung tugas. Bahkan, rekaman video working session atau kafe yang tenang sudah cukup membantu otak masuk ke mode produktif.`,
-    journalReference: 'Archives of General Psychiatry. "Social Facilitation and External Scaffolding in Executive Function Support."',
+    journalReference: 'Bacaan lanjutan umum: Archives of General Psychiatry — artikel ini ringkasan edukasi, bukan kutipan paper spesifik.',
     bookmarked: false
   }
 ];

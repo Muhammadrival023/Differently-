@@ -15,6 +15,9 @@ app.use(express.json({ limit: '10mb' }));
 app.use(compression());
 
 const apiKey = process.env.GEMINI_API_KEY || '';
+if (!apiKey) {
+  console.warn('[Differently] GEMINI_API_KEY belum diatur — endpoint /api/gemini/* akan menjawab 503 yang jujur sampai key dipasang.');
+}
 const ai = new GoogleGenAI({
   apiKey: apiKey,
   httpOptions: {
@@ -24,9 +27,25 @@ const ai = new GoogleGenAI({
   },
 });
 
+// Bila key belum ada, jangan panggil Google dengan key kosong (dulu: error
+// mentah 403 PERMISSION_DENIED dari Google ikut terkirim ke pengguna).
+// Kembalikan 503 yang jujur dan mudah dipahami.
+function requireApiKey(res: any): boolean {
+  if (!apiKey) {
+    res.status(503).json({
+      error: 'Fitur AI belum aktif: GEMINI_API_KEY belum diatur di server. Semua fitur non-AI tetap berfungsi.',
+    });
+    return false;
+  }
+  return true;
+}
+
 // Helper for model fallbacks (handles 503 high demand gracefully)
+// Model diverifikasi masih tersedia (Des 2026): gemini-3.1-flash-lite,
+// gemini-3.5-flash-lite. 'gemini-4-hydrogen' TIDAK ADA — dulu selalu gagal
+// di percobaan pertama lalu baru fallback, jadi dihapus dari daftar.
 async function callGeminiStreamWithFallback(params: any) {
-  const models = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+  const models = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
   let lastError: any;
   for (const model of models) {
     try {
@@ -40,7 +59,7 @@ async function callGeminiStreamWithFallback(params: any) {
 }
 
 async function callGeminiWithFallback(params: any) {
-  const models = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
+  const models = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'];
   let lastError: any;
   for (const model of models) {
     try {
@@ -55,6 +74,7 @@ async function callGeminiWithFallback(params: any) {
 
 // API Endpoints
 app.post('/api/gemini/chat', async (req, res) => {
+  if (!requireApiKey(res)) return;
   try {
     const { prompt, mode } = req.body;
     // mode: 'scientific' or 'curhat'
@@ -95,6 +115,7 @@ app.post('/api/gemini/chat', async (req, res) => {
 });
 
 app.post('/api/gemini/article', async (req, res) => {
+  if (!requireApiKey(res)) return;
   try {
     const { topic } = req.body;
     const prompt = topic ? `Buat artikel mendalam seputar ADHD tentang: ${topic}` : `Buat artikel harian baru seputar ADHD yang insightful dan actionable.`;
@@ -133,6 +154,7 @@ app.post('/api/gemini/article', async (req, res) => {
 });
 
 app.post('/api/gemini/breakdown', async (req, res) => {
+  if (!requireApiKey(res)) return;
   try {
     const { noteText } = req.body;
     const response = await callGeminiWithFallback({
@@ -158,6 +180,7 @@ app.post('/api/gemini/breakdown', async (req, res) => {
 });
 
 app.post('/api/gemini/explore-adhd', async (req, res) => {
+  if (!requireApiKey(res)) return;
   try {
     const response = await callGeminiWithFallback({
       contents: 'Cari dan berikan informasi real-time terkini mengenai ADHD dari Google Search, YouTube, dan Instagram dalam format JSON dengan struktur: {"googleArticles":[{"title":"Judul artikel","snippet":"Ringkasan singkat","source":"Nama sumber"}],"youtubeVideos":[{"title":"Judul video YouTube ADHD","channel":"Nama channel","description":"Deskripsi singkat"}],"instagramPosts":[{"topic":"Topik bahasan populer di IG","creator":"@nama_kreator","summary":"Poin edukasi"}]}',
@@ -214,7 +237,7 @@ if (process.env.NODE_ENV !== 'production') {
   });
 }
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on http://0.0.0.0:${PORT}`);
 });

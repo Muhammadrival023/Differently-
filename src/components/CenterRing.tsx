@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { 
-  Menu, Calendar as CalendarIcon, Sparkles, CheckSquare, Clock, 
-  MessageSquarePlus, Plus, Tag, Flag, Settings, ArrowUp, CheckCircle, Trash2, Mic
+import {
+  Menu, Calendar as CalendarIcon, Sparkles, CheckSquare, Clock,
+  MessageSquarePlus, Plus, Flag, ArrowUp, CheckCircle, Trash2, Mic
 } from 'lucide-react';
 import { Task, TrackerItem } from '../types';
 
@@ -215,7 +215,7 @@ export const CenterRing: React.FC<CenterRingProps> = ({
           <button 
             onClick={() => setActiveTab('timer')}
             className="p-2.5 hover:text-[#F5EFEA] hover:bg-[#261F1B] rounded-xl transition-colors"
-            title="Pengaturan Pomodoro"
+            title="Timer Pomodoro"
           >
             <Clock className="w-5 h-5" />
           </button>

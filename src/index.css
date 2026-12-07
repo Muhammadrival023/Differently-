@@ -1,1 +1,61 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "tailwindcss";
+
+/* Differently — token desain "hangat & tenang" (mode gelap).
+   Sebelumnya: warna hex tersebar di 17 file tanpa token, font default,
+   class .custom-scrollbar dan animate-spin-slow dipakai tapi TIDAK PERNAH
+   didefinisikan (scrollbar & animasi cincin tidak berfungsi). */
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", monospace;
+
+  --color-ink: #1a1512;
+  --color-panel: #261f1b;
+  --color-panel-2: #342c27;
+  --color-line: #3a302a;
+  --color-cream: #f5efea;
+  --color-muted: #9e9289;
+  --color-accent: #e68a3e;
+  --color-accent-2: #f2994a;
+  --color-accent-deep: #c26820;
+
+  --animate-spin-slow: spin-slow 3s linear infinite;
+
+  @keyframes spin-slow {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+
+::selection {
+  background: #e68a3e;
+  color: #fff;
+}
+
+/* Scrollbar tipis yang dulu hanya nama class tanpa definisi. */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #3a302a transparent;
+}
+.custom-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: #3a302a;
+  border-radius: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #e68a3e;
+}
+
+/* Fokus keyboard yang terlihat — penting untuk pengguna yang navigasi pakai tab. */
+:focus-visible {
+  outline: 2px solid #e68a3e;
+  outline-offset: 2px;
+}

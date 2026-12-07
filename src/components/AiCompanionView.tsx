@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Heart, Sparkles, Send, Trash2, CheckSquare } from 'lucide-react';
 import { ChatMessage } from '../types';
+import { showToast } from './Toast';
 
 interface AiCompanionViewProps {
   messages: ChatMessage[];
@@ -22,6 +23,14 @@ export const AiCompanionView: React.FC<AiCompanionViewProps> = ({
   const [activeTab, setActiveTab] = useState<'scientific' | 'curhat'>('scientific');
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const chatBoxRef = useRef<HTMLDivElement | null>(null);
+
+  // Gulir otomatis ke pesan terbaru — dulu pengguna harus menggulir manual
+  // untuk melihat balasan AI.
+  useEffect(() => {
+    const el = chatBoxRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, isLoading]);
 
   const moodChips = [
     'Otak lagi berisik & kacau',
@@ -123,12 +132,15 @@ export const AiCompanionView: React.FC<AiCompanionViewProps> = ({
       });
       const data = await res.json();
       if (data.tasks && data.tasks.length > 0) {
-        onAddTask(data.tasks[0]);
-        alert(`Berhasil menambahkan tugas mikro: "${data.tasks[0]}" ke To-Do utama!`);
+        // Dulu: hanya tugas PERTAMA yang ditambahkan, sisanya hilang diam-diam.
+        data.tasks.forEach((t: string) => onAddTask(t));
+        showToast(`Berhasil menambahkan ${data.tasks.length} tugas mikro ke To-Do utama!`);
+      } else if (data.error) {
+        showToast(data.error);
       }
     } catch (err) {
       console.error(err);
-      alert('Gagal memecah langkah. Coba lagi ya.');
+      showToast('Gagal memecah langkah. Coba lagi ya.');
     }
   };
 
@@ -217,7 +229,7 @@ export const AiCompanionView: React.FC<AiCompanionViewProps> = ({
       )}
 
       {/* Chat Messages */}
-      <div className="flex-1 bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 mb-6 shadow-xl overflow-y-auto max-h-[50vh] space-y-4 custom-scrollbar">
+      <div ref={chatBoxRef} className="flex-1 bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 mb-6 shadow-xl overflow-y-auto max-h-[50vh] space-y-4 custom-scrollbar">
         {messages.filter(m => m.mode === activeTab).length === 0 ? (
           <div className="text-center py-16 text-sm text-[#9E9289]">
             {activeTab === 'scientific' ? 'Tanyakan apa saja seputar neurosains dan psikologi ADHD.' : 'Tuliskan uneg-uneg atau perasaanmu saat ini. Aku mendengarkan.'}

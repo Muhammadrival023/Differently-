@@ -14,7 +14,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({ projects, onAddProje
   const [summary, setSummary] = useState('');
   const [details, setDetails] = useState('');
 
-  const colors = ['#E68A3E', '#4A90E2', '#50E3C2', '#F5A623', '#BD10E0', '#7ED321', '#B8E986', '#50E3C2'];
+  const colors = ['#E68A3E', '#4A90E2', '#50E3C2', '#F5A623', '#BD10E0', '#7ED321', '#B8E986', '#E94F64'];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

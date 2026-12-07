@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, Sparkles, Dices, Play } from 'lucide-react';
 import { Task } from '../types';
 
@@ -16,6 +16,15 @@ export const DecisionWheelView: React.FC<DecisionWheelViewProps> = ({
   const activeTasks = tasks.filter(t => !t.completed);
   const [spinning, setSpinning] = useState(false);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Dulu: interval tidak dibersihkan saat pengguna pindah tab di tengah
+  // putaran — interval terus berjalan dan memanggil setState.
+  useEffect(() => {
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, []);
 
   const spinWheel = () => {
     if (activeTasks.length === 0) return;
@@ -23,12 +32,13 @@ export const DecisionWheelView: React.FC<DecisionWheelViewProps> = ({
     setSelectedTask(null);
 
     let counter = 0;
-    const interval = setInterval(() => {
+    intervalRef.current = setInterval(() => {
       const randomIndex = Math.floor(Math.random() * activeTasks.length);
       setSelectedTask(activeTasks[randomIndex]);
       counter++;
       if (counter > 15) {
-        clearInterval(interval);
+        if (intervalRef.current) clearInterval(intervalRef.current);
+        intervalRef.current = null;
         setSpinning(false);
       }
     }, 100);

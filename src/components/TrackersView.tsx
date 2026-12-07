@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, CheckCircle, Plus, Trash2, Droplets, Utensils, Pill, Sparkles } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Trash2, Droplets, Utensils, Pill, Sparkles } from 'lucide-react';
 import { TrackerItem } from '../types';
 
 interface TrackersViewProps {
@@ -77,7 +77,7 @@ export const TrackersView: React.FC<TrackersViewProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <form onSubmit={handleAdd} className="grid grid-cols-1 sm:grid-cols-5 gap-4">
           <input
             type="time"
             value={time}
@@ -91,6 +91,19 @@ export const TrackersView: React.FC<TrackersViewProps> = ({
             placeholder="Aktivitas kustom..."
             className="sm:col-span-2 bg-[#1A1512] border border-[#3A302A] rounded-xl px-4 py-3 text-sm text-[#F5EFEA] placeholder-[#9E9289] focus:outline-hidden focus:border-[#E68A3E]"
           />
+          {/* Dulu: state kategori ada tapi tidak ada pemilihnya di form —
+              semua tracker kustom diam-diam berkategori 'water'. */}
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value as TrackerItem['category'])}
+            className="bg-[#1A1512] border border-[#3A302A] rounded-xl px-3 py-3 text-sm text-[#F5EFEA] focus:outline-hidden focus:border-[#E68A3E]"
+          >
+            <option value="water">Kategori: Air</option>
+            <option value="meal">Kategori: Makan</option>
+            <option value="med">Kategori: Obat / Vitamin</option>
+            <option value="snack">Kategori: Camilan</option>
+            <option value="custom">Kategori: Kustom</option>
+          </select>
           <button
             type="submit"
             className="px-5 py-3 bg-gradient-to-r from-[#E68A3E] to-[#C26820] text-white text-xs font-semibold rounded-xl shadow-md hover:from-[#F2994A]"

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Play, Pause, RotateCcw, Volume2, VolumeX, Sparkles, Music, ArrowLeft } from 'lucide-react';
 import { soundSynth } from '../utils/audio';
+import { showToast } from './Toast';
 
 interface TimerViewProps {
   onBack: () => void;
@@ -27,6 +28,12 @@ export const TimerView: React.FC<TimerViewProps> = ({ onBack, onCompleteSession 
     { id: 'chill', name: 'Deep Chill', icon: '🎧' },
   ];
 
+  // Suara latar harus berhenti saat pengguna meninggalkan halaman timer.
+  // Dulu: tidak ada cleanup — ambient terus berbunyi di tab lain.
+  useEffect(() => {
+    return () => { soundSynth.stop(); };
+  }, []);
+
   useEffect(() => {
     let timer: any = null;
     if (isRunning && timeLeft > 0) {
@@ -36,7 +43,7 @@ export const TimerView: React.FC<TimerViewProps> = ({ onBack, onCompleteSession 
     } else if (timeLeft === 0 && isRunning) {
       setIsRunning(false);
       onCompleteSession();
-      alert('Sesi fokus selesai! Waktunya beristirahat sejenak 🌟');
+      showToast('Sesi fokus selesai! Waktunya beristirahat sejenak 🌟');
     }
     return () => clearInterval(timer);
   }, [isRunning, timeLeft, onCompleteSession]);
@@ -186,7 +193,7 @@ export const TimerView: React.FC<TimerViewProps> = ({ onBack, onCompleteSession 
                     onClick={() => toggleAmbient(sound.id)}
                     className={`p-3 rounded-2xl border text-xs font-medium flex items-center gap-2.5 transition-all ${
                       isActive 
-                        ? 'bg-[#E68A3E]/20 border-[#E68A3E] text-[#F5EFEA] shadow-md scale-102' 
+                        ? 'bg-[#E68A3E]/20 border-[#E68A3E] text-[#F5EFEA] shadow-md scale-[1.02]' 
                         : 'bg-[#1A1512] border-[#3A302A] text-[#9E9289] hover:text-[#F5EFEA]'
                     }`}
                   >

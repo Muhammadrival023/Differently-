@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
-import { ArrowLeft, FileText, Sparkles, Volume2, Bookmark, CheckSquare, BookOpen, Search } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ArrowLeft, Sparkles, Volume2, Bookmark, CheckSquare, BookOpen } from 'lucide-react';
 import { Article } from '../types';
+import { showToast } from './Toast';
 
 interface ArticlesViewProps {
   articles: Article[];
   onAddArticle: (article: Article) => void;
   onAddTask: (title: string) => void;
+  onToggleBookmark: (id: string) => void;
   onBack: () => void;
   onOpenCoaching: () => void;
 }
@@ -14,14 +16,25 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
   articles,
   onAddArticle,
   onAddTask,
+  onToggleBookmark,
   onBack,
   onOpenCoaching,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
-  const [currentArticle, setCurrentArticle] = useState<Article>(articles[0]);
+  // Dulu: articles[0] langsung — bila daftar artikel kosong (mis. data
+  // localStorage terhapus), currentArticle undefined dan halaman crash.
+  const [currentArticle, setCurrentArticle] = useState<Article | null>(articles[0] ?? null);
   const [isBionic, setIsBionic] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+
+  // Hentikan Text-to-Speech saat pengguna meninggalkan halaman artikel.
+  // Dulu: suara terus membacakan setelah pindah tab.
+  useEffect(() => {
+    return () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    };
+  }, []);
 
   const categories = ['Semua', 'Fungsi Eksekutif', 'Regulasi Emosi', 'Manajemen Waktu', 'Neurosains', 'Strategi Harian'];
 
@@ -40,28 +53,31 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
       const data = await res.json();
       if (data && data.title) {
         const newArt: Article = {
-          id: `art-${Date.now()}`,
+          id: `art-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           title: data.title,
           category: data.category || 'Strategi Harian',
           readTime: data.readTime || '3 min read',
           tldr: data.tldr || ['Poin 1', 'Poin 2', 'Poin 3'],
           content: data.content || '',
-          journalReference: data.journalReference || 'Journal of Attention Disorders',
+          journalReference: data.journalReference || 'Bacaan lanjutan umum seputar ADHD.',
           bookmarked: false,
         };
         onAddArticle(newArt);
         setCurrentArticle(newArt);
-        alert('Artikel harian baru berhasil dibuat oleh AI!');
+        showToast('Artikel harian baru berhasil dibuat oleh AI!');
+      } else if (data.error) {
+        showToast(data.error);
       }
     } catch (err) {
       console.error(err);
-      alert('Gagal membuat artikel baru. Coba lagi ya.');
+      showToast('Gagal membuat artikel baru. Coba lagi ya.');
     } finally {
       setIsGenerating(false);
     }
   };
 
   const handleSpeak = () => {
+    if (!currentArticle) return;
     if ('speechSynthesis' in window) {
       if (isPlayingAudio) {
         window.speechSynthesis.cancel();
@@ -75,7 +91,7 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
         setIsPlayingAudio(true);
       }
     } else {
-      alert('Browser Anda tidak mendukung fitur Text-to-Speech.');
+      showToast('Browser Anda tidak mendukung fitur Text-to-Speech.');
     }
   };
 
@@ -116,6 +132,7 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Main Article Reading Pane */}
+        {currentArticle ? (
         <div className="lg:col-span-2 bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 sm:p-8 shadow-xl flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
@@ -149,9 +166,11 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
               {renderBionicText(currentArticle.content)}
             </div>
 
-            {/* Journal Reference Box */}
+            {/* Journal Reference Box — label jujur: ini bacaan lanjutan umum,
+                bukan kutipan artikel jurnal spesifik (judul-judul paper yang
+                dulu tercantum di sini tidak terverifikasi). */}
             <div className="p-4 bg-[#1A1512]/60 border border-[#3A302A] rounded-2xl text-xs text-[#9E9289] mb-6">
-              <strong className="text-[#F5EFEA] block mb-1">Referensi Jurnal Ilmiah:</strong>
+              <strong className="text-[#F5EFEA] block mb-1">Bacaan lanjutan:</strong>
               {currentArticle.journalReference}
             </div>
           </div>
@@ -174,12 +193,24 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
               >
                 <Volume2 className="w-4 h-4 text-[#E68A3E]" /> {isPlayingAudio ? 'Berhenti Audio' : 'Dengarkan Artikel'}
               </button>
+
+              {/* Dulu: field bookmarked ada tapi tidak ada tombol apa pun. */}
+              <button
+                onClick={() => onToggleBookmark(currentArticle.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-medium border flex items-center gap-2 transition-colors ${
+                  currentArticle.bookmarked
+                    ? 'bg-[#E68A3E] border-[#E68A3E] text-white'
+                    : 'bg-[#1A1512] border-[#3A302A] text-[#9E9289] hover:text-[#F5EFEA]'
+                }`}
+              >
+                <Bookmark className="w-4 h-4" /> {currentArticle.bookmarked ? 'Disimpan' : 'Simpan'}
+              </button>
             </div>
 
             <button
               onClick={() => {
                 onAddTask(`Pelajari artikel: ${currentArticle.title}`);
-                alert('Berhasil dijadikan tugas ke daftar To-Do!');
+                showToast('Berhasil dijadikan tugas ke daftar To-Do!');
               }}
               className="px-4 py-2 bg-gradient-to-r from-[#E68A3E]/20 to-[#C26820]/20 hover:from-[#E68A3E]/30 text-[#E68A3E] border border-[#E68A3E]/40 rounded-xl text-xs font-semibold flex items-center gap-2"
             >
@@ -187,6 +218,11 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
             </button>
           </div>
         </div>
+        ) : (
+          <div className="lg:col-span-2 bg-[#261F1B] border border-[#3A302A] rounded-3xl p-8 shadow-xl text-center text-sm text-[#9E9289]">
+            Belum ada artikel. Buat artikel harian baru dengan tombol AI di atas.
+          </div>
+        )}
 
         {/* Sidebar: Archive & Filter */}
         <div className="space-y-6">
@@ -215,7 +251,7 @@ export const ArticlesView: React.FC<ArticlesViewProps> = ({
                   key={art.id}
                   onClick={() => setCurrentArticle(art)}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all ${
-                    currentArticle.id === art.id 
+                    currentArticle?.id === art.id 
                       ? 'bg-[#1A1512] border-[#E68A3E] shadow-md' 
                       : 'bg-[#1A1512]/50 border-[#3A302A] hover:border-[#E68A3E]/40'
                   }`}

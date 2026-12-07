@@ -1,15 +1,59 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Sparkles, ArrowUp, ArrowDown, ArrowLeft as ArrowLeftIcon, ArrowRight, CheckCircle } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ArrowLeft, ArrowUp, ArrowDown, ArrowRight, CheckCircle } from 'lucide-react';
 
 interface WarmupViewProps {
   onBack: () => void;
   onStartFocus: () => void;
 }
 
+// Labirin 5x5 nyata (1 = dinding). Start (0,0), goal (4,4).
+// Dulu: tab "Labirin Otak" hanya menampilkan pesan "berhasil diselesaikan"
+// + tombol yang langsung menandai selesai tanpa permainan apa pun.
+const MAZE_WALLS: Record<string, boolean> = {
+  '0,2': true,
+  '1,0': true, '1,2': true, '1,4': true,
+  '3,1': true, '3,2': true, '3,3': true,
+  '4,3': true,
+};
+const MAZE_SIZE = 5;
+const MAZE_START = { r: 0, c: 0 };
+const MAZE_GOAL = { r: 4, c: 4 };
+
 export const WarmupView: React.FC<WarmupViewProps> = ({ onBack, onStartFocus }) => {
   const [tab, setTab] = useState<'arrows' | 'maze'>('arrows');
   const [arrows, setArrows] = useState<string[]>(['↑', '→', '↓', '←', '↑', '→']);
   const [completed, setCompleted] = useState(false);
+  const [mazePos, setMazePos] = useState(MAZE_START);
+  const [mazeSteps, setMazeSteps] = useState(0);
+
+  const moveMaze = useCallback((dr: number, dc: number) => {
+    const nr = mazePos.r + dr;
+    const nc = mazePos.c + dc;
+    if (nr < 0 || nr >= MAZE_SIZE || nc < 0 || nc >= MAZE_SIZE) return;
+    if (MAZE_WALLS[`${nr},${nc}`]) return;
+    setMazePos({ r: nr, c: nc });
+    setMazeSteps((s) => s + 1);
+    if (nr === MAZE_GOAL.r && nc === MAZE_GOAL.c) setCompleted(true);
+  }, [mazePos]);
+
+  // Gerakkan dengan tombol panah keyboard saat tab labirin aktif.
+  useEffect(() => {
+    if (tab !== 'maze' || completed) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowUp') { e.preventDefault(); moveMaze(-1, 0); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); moveMaze(1, 0); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); moveMaze(0, -1); }
+      if (e.key === 'ArrowRight') { e.preventDefault(); moveMaze(0, 1); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tab, completed, moveMaze]);
+
+  const resetMaze = () => {
+    setMazePos(MAZE_START);
+    setMazeSteps(0);
+    setCompleted(false);
+  };
 
   const handleArrowClick = (index: number) => {
     const newArr = [...arrows];
@@ -80,14 +124,50 @@ export const WarmupView: React.FC<WarmupViewProps> = ({ onBack, onStartFocus }) 
           </div>
         ) : (
           <div className="my-6">
-            <div className="w-64 h-64 bg-[#1A1512] border border-[#3A302A] rounded-2xl mx-auto flex flex-col items-center justify-center p-6 mb-6">
-              <span className="text-4xl mb-3">🧩</span>
-              <p className="text-xs text-[#9E9289] mb-4">Labirin mini berhasil diselesaikan dengan baik!</p>
-              <button
-                onClick={() => setCompleted(true)}
-                className="px-4 py-2 bg-[#E68A3E] text-white text-xs font-semibold rounded-xl"
-              >
-                Selesaikan Labirin
+            <p className="text-xs text-[#9E9289] mb-2">Bawa titik oranye ke bendera 🏁 — pakai tombol panah atau keyboard:</p>
+            <p className="text-[11px] text-[#E68A3E] mb-4">Langkah: {mazeSteps}</p>
+            <div className="grid grid-cols-5 gap-1.5 w-64 h-64 mx-auto mb-6">
+              {Array.from({ length: MAZE_SIZE }, (_, r) =>
+                Array.from({ length: MAZE_SIZE }, (_, c) => {
+                  const isWall = !!MAZE_WALLS[`${r},${c}`];
+                  const isPlayer = mazePos.r === r && mazePos.c === c;
+                  const isGoal = MAZE_GOAL.r === r && MAZE_GOAL.c === c;
+                  return (
+                    <div
+                      key={`${r},${c}`}
+                      className={`rounded-lg flex items-center justify-center text-lg ${
+                        isWall
+                          ? 'bg-[#3A302A]'
+                          : isPlayer
+                            ? 'bg-[#E68A3E] shadow-lg'
+                            : isGoal
+                              ? 'bg-emerald-600/30 border border-emerald-500/60'
+                              : 'bg-[#1A1512] border border-[#3A302A]'
+                      }`}
+                    >
+                      {isPlayer ? '●' : isGoal ? '🏁' : ''}
+                    </div>
+                  );
+                })
+              )}
+            </div>
+            <div className="flex flex-col items-center gap-1.5">
+              <button onClick={() => moveMaze(-1, 0)} className="w-12 h-12 bg-[#1A1512] hover:bg-[#342C27] border border-[#E68A3E]/40 rounded-xl text-[#E68A3E] flex items-center justify-center" aria-label="Atas">
+                <ArrowUp className="w-5 h-5" />
+              </button>
+              <div className="flex gap-1.5">
+                <button onClick={() => moveMaze(0, -1)} className="w-12 h-12 bg-[#1A1512] hover:bg-[#342C27] border border-[#E68A3E]/40 rounded-xl text-[#E68A3E] flex items-center justify-center" aria-label="Kiri">
+                  <ArrowLeft className="w-5 h-5" />
+                </button>
+                <button onClick={() => moveMaze(1, 0)} className="w-12 h-12 bg-[#1A1512] hover:bg-[#342C27] border border-[#E68A3E]/40 rounded-xl text-[#E68A3E] flex items-center justify-center" aria-label="Bawah">
+                  <ArrowDown className="w-5 h-5" />
+                </button>
+                <button onClick={() => moveMaze(0, 1)} className="w-12 h-12 bg-[#1A1512] hover:bg-[#342C27] border border-[#E68A3E]/40 rounded-xl text-[#E68A3E] flex items-center justify-center" aria-label="Kanan">
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+              </div>
+              <button onClick={resetMaze} className="mt-3 text-xs text-[#9E9289] hover:text-[#F5EFEA] underline">
+                Ulangi labirin
               </button>
             </div>
           </div>

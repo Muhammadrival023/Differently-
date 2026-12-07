@@ -25,7 +25,7 @@ export const TutorialModal: React.FC<TutorialModalProps> = ({ isOpen, onClose })
     },
     {
       title: 'Teman AI & Artikel Harian',
-      desc: 'Jelajahi artikel berbasis jurnal ilmiah atau curhat di ruang aman tanpa penghakiman kapan pun kamu butuhkan.',
+      desc: 'Jelajahi artikel edukasi seputar ADHD atau curhat di ruang aman tanpa penghakiman kapan pun kamu butuhkan.',
     },
   ];
 

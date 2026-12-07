@@ -1,9 +1,9 @@
 import React from 'react';
-import { 
-  Brain, Clock, ListTodo, Grid2X2, CheckCircle2, FileText, Sparkles, 
-  Compass, Heart, PhoneCall, HelpCircle, Inbox, Plus, Award, Settings, X, Calendar as CalendarIcon, FolderKanban
+import {
+  Brain, Clock, ListTodo, Grid2X2, CheckCircle2, FileText, Sparkles,
+  Compass, Heart, PhoneCall, HelpCircle, Plus, Award, X, Calendar as CalendarIcon
 } from 'lucide-react';
-import { Sticker } from '../types';
+import { Sticker, Project } from '../types';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -13,6 +13,7 @@ interface SidebarProps {
   userLevel: number;
   completedCount: number;
   stickers: Sticker[];
+  projects: Project[];
   onOpenStickerBook: () => void;
   onOpenTutorial: () => void;
   onOpenNewProject: () => void;
@@ -26,6 +27,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   userLevel,
   completedCount,
   stickers,
+  projects,
   onOpenStickerBook,
   onOpenTutorial,
   onOpenNewProject,
@@ -45,7 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     { id: 'warmup', label: 'Nyalakan (Warm-up)', icon: Sparkles },
     { id: 'calendar', label: 'Kalender', icon: CalendarIcon },
     { id: 'articles', label: 'Artikel Harian ADHD', icon: FileText },
-    { id: 'explore', label: 'Eksplorasi Live (IG, YT & Web)', icon: Sparkles },
+    { id: 'explore', label: 'Eksplorasi ADHD (Live & Arsip)', icon: Sparkles },
     { id: 'aicompanion', label: 'Teman AI (Edukasi & Curhat)', icon: Heart },
     { id: 'coaching', label: 'ADHD Coaching', icon: PhoneCall },
     { id: 'tutorial', label: 'Tutorial Interaktif', icon: HelpCircle },
@@ -159,22 +161,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
             </div>
             <div className="space-y-1 mt-1 px-3">
-              <div className="text-xs text-[#9E9289] py-1 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#E68A3E]"></span> Pekerjaan Utama
-              </div>
-              <div className="text-xs text-[#9E9289] py-1 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#4A90E2]"></span> Pengembangan Diri
-              </div>
-              <div className="text-xs text-[#9E9289] py-1 flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-[#50E3C2]"></span> Kesehatan & Pikiran
-              </div>
+              {/* Dulu: daftar proyek di sini hardcoded dan tidak pernah
+                  berubah walau pengguna menambah proyek baru. */}
+              {projects.map((proj) => (
+                <button
+                  key={proj.id}
+                  onClick={() => { setActiveTab('projects'); if (window.innerWidth < 768) onClose(); }}
+                  className="w-full text-xs text-[#9E9289] hover:text-[#F5EFEA] py-1 flex items-center gap-2 text-left"
+                >
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: proj.color }}></span>
+                  {proj.name}
+                </button>
+              ))}
             </div>
           </div>
         </div>
 
         {/* Footer info */}
         <div className="p-4 border-t border-[#2A231F] text-center text-xs text-[#9E9289]/70">
-          Differently v2.4 • Ruang Aman ADHD
+          Differently v1.0.0 • Ruang Aman ADHD
         </div>
       </aside>
     </>

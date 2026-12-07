@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, FileText, Sparkles, Trash2, CheckCircle, Plus } from 'lucide-react';
 import { BrainDumpNote } from '../types';
+import { showToast } from './Toast';
 
 interface BrainDumpViewProps {
   notes: BrainDumpNote[];
@@ -45,11 +46,15 @@ export const BrainDumpView: React.FC<BrainDumpViewProps> = ({
       const data = await res.json();
       if (data.tasks && data.tasks.length > 0) {
         onConvertNoteToTasks(data.tasks);
-        alert(`Berhasil membuat ${data.tasks.length} tugas mikro dari catatan ini!`);
+        showToast(`Berhasil membuat ${data.tasks.length} tugas mikro dari catatan ini!`);
+      } else if (data.error) {
+        showToast(data.error);
+      } else {
+        showToast('Belum ada tugas mikro yang bisa dibuat dari catatan ini.');
       }
     } catch (err) {
       console.error(err);
-      alert('Gagal memecah tugas dengan AI. Coba lagi ya.');
+      showToast('Gagal memecah tugas dengan AI. Coba lagi ya.');
     } finally {
       setLoadingId(null);
     }

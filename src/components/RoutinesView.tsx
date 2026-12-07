@@ -19,6 +19,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
 }) => {
   const [title, setTitle] = useState('');
   const [type, setType] = useState<'todo' | 'timer'>('todo');
+  const [frequency, setFrequency] = useState<'daily' | 'weekly' | 'monthly'>('daily');
   const [time, setTime] = useState('08:00');
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -27,11 +28,14 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
     onAddRoutine({
       title: title.trim(),
       type,
-      frequency: 'daily',
+      frequency,
       time,
     });
     setTitle('');
   };
+
+  const frequencyLabel = (f: Routine['frequency']) =>
+    f === 'daily' ? 'Harian' : f === 'weekly' ? 'Mingguan' : 'Bulanan';
 
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8 flex flex-col min-h-screen">
@@ -50,15 +54,35 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
         <h3 className="text-sm font-semibold text-[#F5EFEA] mb-4 flex items-center gap-2">
           <ListTodo className="w-4 h-4 text-[#E68A3E]" /> Tambah Rutinitas Baru
         </h3>
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="Nama rutinitas (misal: Minum vitamin & peregangan)"
-            className="sm:col-span-2 bg-[#1A1512] border border-[#3A302A] rounded-xl px-4 py-3 text-sm text-[#F5EFEA] placeholder-[#9E9289] focus:outline-hidden focus:border-[#E68A3E]"
+            className="w-full bg-[#1A1512] border border-[#3A302A] rounded-xl px-4 py-3 text-sm text-[#F5EFEA] placeholder-[#9E9289] focus:outline-hidden focus:border-[#E68A3E]"
           />
-          <div className="flex items-center gap-2">
+          {/* Dulu: pemilih jenis & frekuensi tidak ada di form — semua rutinitas
+              diam-diam jadi 'todo' harian walau tipenya mendukung timer /
+              mingguan / bulanan. */}
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <select
+              value={type}
+              onChange={(e) => setType(e.target.value as 'todo' | 'timer')}
+              className="bg-[#1A1512] border border-[#3A302A] rounded-xl px-3 py-3 text-sm text-[#F5EFEA] focus:outline-hidden focus:border-[#E68A3E]"
+            >
+              <option value="todo">Jenis: Daftar tugas</option>
+              <option value="timer">Jenis: Timer / Pomodoro</option>
+            </select>
+            <select
+              value={frequency}
+              onChange={(e) => setFrequency(e.target.value as 'daily' | 'weekly' | 'monthly')}
+              className="bg-[#1A1512] border border-[#3A302A] rounded-xl px-3 py-3 text-sm text-[#F5EFEA] focus:outline-hidden focus:border-[#E68A3E]"
+            >
+              <option value="daily">Frekuensi: Harian</option>
+              <option value="weekly">Frekuensi: Mingguan</option>
+              <option value="monthly">Frekuensi: Bulanan</option>
+            </select>
             <input
               type="time"
               value={time}
@@ -103,7 +127,7 @@ export const RoutinesView: React.FC<RoutinesViewProps> = ({
                     {routine.title}
                   </h4>
                   <span className="text-xs text-[#9E9289] flex items-center gap-1 mt-0.5">
-                    <Clock className="w-3.5 h-3.5 text-[#E68A3E]" /> {routine.time} • Harian
+                    <Clock className="w-3.5 h-3.5 text-[#E68A3E]" /> {routine.time} • {frequencyLabel(routine.frequency)}{routine.type === 'timer' ? ' • Timer' : ''}
                   </span>
                 </div>
               </div>

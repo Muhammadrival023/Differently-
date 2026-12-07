@@ -1,15 +1,28 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Calendar as CalendarIcon, Plus, CheckCircle } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 import { Task } from '../types';
 
 interface CalendarViewProps {
   tasks: Task[];
   onAddTask: (title: string, priority?: string, dueDate?: string) => void;
+  onToggleTask: (id: string) => void;
   onBack: () => void;
 }
 
-export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onAddTask, onBack }) => {
-  const [selectedDate, setSelectedDate] = useState('2026-12-02');
+function localDateKey(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+const MONTH_NAMES = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
+];
+
+export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onAddTask, onToggleTask, onBack }) => {
+  const today = new Date();
+  const [viewYear, setViewYear] = useState(today.getFullYear());
+  const [viewMonth, setViewMonth] = useState(today.getMonth());
+  const [selectedDate, setSelectedDate] = useState(localDateKey(today));
   const [taskTitle, setTaskTitle] = useState('');
 
   const handleAddDateTask = (e: React.FormEvent) => {
@@ -19,7 +32,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onAddTask, on
     setTaskTitle('');
   };
 
-  const daysInMonth = Array.from({ length: 31 }, (_, i) => i + 1);
+  const shiftMonth = (delta: number) => {
+    const d = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(d.getFullYear());
+    setViewMonth(d.getMonth());
+  };
+
+  // Kalender nyata: offset hari pertama + jumlah hari bulan berjalan.
+  // Dulu: hardcoded Desember 2026, 31 kotak tanpa offset (1 Des 2026 itu
+  // hari Selasa tapi digambar di kolom Minggu), tanpa navigasi bulan, dan
+  // tanpa daftar tugas tanggal yang dipilih.
+  const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const cells: (number | null)[] = [
+    ...Array<null>(firstWeekday).fill(null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+  const todayKey = localDateKey(today);
+  const selectedTasks = tasks.filter((t) => t.dueDate === selectedDate);
 
   return (
     <div className="max-w-4xl mx-auto p-4 md:p-8 flex flex-col min-h-screen">
@@ -35,8 +65,34 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onAddTask, on
 
       <div className="bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 mb-8 shadow-xl">
         <div className="flex items-center justify-between mb-6">
-          <h3 className="text-base font-bold text-[#F5EFEA]">Desember 2026</h3>
-          <span className="text-xs text-[#E68A3E] font-medium">Hari ini: 02 Des 2026</span>
+          <h3 className="text-base font-bold text-[#F5EFEA]">
+            {MONTH_NAMES[viewMonth]} {viewYear}
+          </h3>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-[#E68A3E] font-medium mr-1">
+              Hari ini: {today.getDate()} {MONTH_NAMES[today.getMonth()]} {today.getFullYear()}
+            </span>
+            <button
+              onClick={() => shiftMonth(-1)}
+              className="p-2 bg-[#1A1512] hover:bg-[#342C27] border border-[#3A302A] rounded-xl text-[#F5EFEA]"
+              aria-label="Bulan sebelumnya"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => { setViewYear(today.getFullYear()); setViewMonth(today.getMonth()); setSelectedDate(todayKey); }}
+              className="px-3 py-2 bg-[#1A1512] hover:bg-[#342C27] border border-[#3A302A] rounded-xl text-xs text-[#F5EFEA]"
+            >
+              Hari Ini
+            </button>
+            <button
+              onClick={() => shiftMonth(1)}
+              className="p-2 bg-[#1A1512] hover:bg-[#342C27] border border-[#3A302A] rounded-xl text-[#F5EFEA]"
+              aria-label="Bulan berikutnya"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Days Grid */}
@@ -44,20 +100,28 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onAddTask, on
           {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map(d => (
             <div key={d} className="text-xs font-semibold text-[#9E9289] py-1">{d}</div>
           ))}
-          {daysInMonth.map(day => {
-            const dateStr = `2026-12-${String(day).padStart(2, '0')}`;
+          {cells.map((day, idx) => {
+            if (day === null) return <div key={`empty-${idx}`} />;
+            const dateStr = `${viewYear}-${String(viewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             const isSelected = selectedDate === dateStr;
+            const isToday = todayKey === dateStr;
+            const hasTasks = tasks.some((t) => t.dueDate === dateStr);
             return (
               <button
                 key={day}
                 onClick={() => setSelectedDate(dateStr)}
-                className={`p-3 rounded-xl text-xs font-medium transition-colors ${
-                  isSelected 
-                    ? 'bg-[#E68A3E] text-white shadow-md' 
-                    : 'bg-[#1A1512] text-[#F5EFEA] hover:bg-[#342C27]'
+                className={`p-3 rounded-xl text-xs font-medium transition-colors relative ${
+                  isSelected
+                    ? 'bg-[#E68A3E] text-white shadow-md'
+                    : isToday
+                      ? 'bg-[#E68A3E]/20 border border-[#E68A3E] text-[#F5EFEA]'
+                      : 'bg-[#1A1512] text-[#F5EFEA] hover:bg-[#342C27]'
                 }`}
               >
                 {day}
+                {hasTasks && (
+                  <span className={`absolute bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-white' : 'bg-[#E68A3E]'}`} />
+                )}
               </button>
             );
           })}
@@ -78,6 +142,39 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ tasks, onAddTask, on
             + Tambah
           </button>
         </form>
+      </div>
+
+      {/* Tugas pada tanggal yang dipilih — dulu tidak ditampilkan sama sekali */}
+      <div className="bg-[#261F1B] border border-[#3A302A] rounded-3xl p-6 shadow-xl">
+        <h3 className="text-base font-bold text-[#F5EFEA] mb-4">
+          Tugas tanggal {selectedDate}
+        </h3>
+        {selectedTasks.length === 0 ? (
+          <p className="text-sm text-[#9E9289]">Belum ada tugas pada tanggal ini. Tambahkan lewat form di atas.</p>
+        ) : (
+          <div className="space-y-2.5">
+            {selectedTasks.map((task) => (
+              <div
+                key={task.id}
+                className="flex items-center gap-3 p-3 bg-[#1A1512] border border-[#3A302A] rounded-xl"
+              >
+                <button
+                  onClick={() => onToggleTask(task.id)}
+                  className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
+                    task.completed
+                      ? 'bg-[#E68A3E] border-[#E68A3E] text-white'
+                      : 'border-[#4A3D36] hover:border-[#E68A3E]'
+                  }`}
+                >
+                  {task.completed && <CheckCircle className="w-3.5 h-3.5" />}
+                </button>
+                <span className={`text-sm ${task.completed ? 'line-through text-[#9E9289]' : 'text-[#F5EFEA]'}`}>
+                  {task.title}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -17,6 +17,7 @@ import { AiCompanionView } from './components/AiCompanionView';
 import { CoachingView } from './components/CoachingView';
 import { TutorialModal } from './components/TutorialModal';
 import { StickerBookModal } from './components/StickerBookModal';
+import { ToastHost, showToast } from './components/Toast';
 
 import { 
   Task, Routine, TrackerItem, BrainDumpNote, Article, ChatMessage, Project, Sticker 
@@ -25,16 +26,79 @@ import {
   INITIAL_ARTICLES, INITIAL_TRACKERS, INITIAL_ROUTINES, INITIAL_STICKERS, INITIAL_PROJECTS 
 } from './data/initialData';
 
+// ID unik: Date.now() saja bisa bertabrakan bila dua entri dibuat dalam
+// milidetik yang sama (bug yang sama pernah ada di Bismillah Nikah).
+function uid(prefix: string) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+// Baca localStorage dengan aman: data rusak (JSON tidak valid / tipe salah)
+// dulu langsung melempar dan aplikasi menampilkan layar putih total.
+function loadState<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function loadList<T>(key: string, fallback: T[]): T[] {
+  const v = loadState<T[] | null>(key, null);
+  return Array.isArray(v) ? v : fallback;
+}
+
+function localDateKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Reset harian: rutinitas 'daily' dan tracker HANYA berlaku satu hari.
+// Dulu completedToday/completed tidak pernah direset — sekali dicentang,
+// selamanya tercoret. Reset berjalan sekali per hari (berdasarkan tanggal
+// lokal), hanya untuk rutinitas harian; mingguan/bulanan tidak ikut direset.
+let dailyResetDone = false;
+function ensureDailyReset() {
+  if (dailyResetDone) return;
+  dailyResetDone = true;
+  try {
+    const today = localDateKey();
+    if (localStorage.getItem('differently_last_reset_date') === today) return;
+    localStorage.setItem('differently_last_reset_date', today);
+    const routines = loadList<Routine>('differently_routines', []);
+    if (routines.length > 0) {
+      localStorage.setItem(
+        'differently_routines',
+        JSON.stringify(
+          routines.map((r) =>
+            r.frequency === 'daily' ? { ...r, completedToday: false } : r
+          )
+        )
+      );
+    }
+    const trackers = loadList<TrackerItem>('differently_trackers', []);
+    if (trackers.length > 0) {
+      localStorage.setItem(
+        'differently_trackers',
+        JSON.stringify(trackers.map((t) => ({ ...t, completed: false })))
+      );
+    }
+  } catch {
+    // Abaikan — data rusak ditangani loadState/loadList di bawah.
+  }
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<string>('home');
   const [isSidebarOpen, setIsSidebarOpen] = useState<boolean>(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState<boolean>(false);
   const [isStickerBookOpen, setIsStickerBookOpen] = useState<boolean>(false);
 
-  // Persistent State via localStorage
+  // Persistent State via localStorage (aman: gagal baca -> nilai awal)
   const [tasks, setTasks] = useState<Task[]>(() => {
-    const saved = localStorage.getItem('differently_tasks');
-    return saved ? JSON.parse(saved) : [
+    const saved = loadList<Task>('differently_tasks', []);
+    return saved.length > 0 ? saved : [
       { id: 't-1', title: 'Minum segelas air putih & peregangan', completed: true, priority: 'important-urgent' },
       { id: 't-2', title: 'Selesaikan laporan kerja utama (1 Pomodoro)', completed: false, priority: 'important-urgent' },
       { id: 't-3', title: 'Membaca artikel harian seputar ADHD', completed: false, priority: 'important-not-urgent' },
@@ -42,48 +106,46 @@ export default function App() {
   });
 
   const [routines, setRoutines] = useState<Routine[]>(() => {
-    const saved = localStorage.getItem('differently_routines');
-    return saved ? JSON.parse(saved) : INITIAL_ROUTINES;
+    ensureDailyReset();
+    return loadList<Routine>('differently_routines', INITIAL_ROUTINES);
   });
 
   const [trackers, setTrackers] = useState<TrackerItem[]>(() => {
-    const saved = localStorage.getItem('differently_trackers');
-    return saved ? JSON.parse(saved) : INITIAL_TRACKERS;
+    ensureDailyReset();
+    return loadList<TrackerItem>('differently_trackers', INITIAL_TRACKERS);
   });
 
   const [notes, setNotes] = useState<BrainDumpNote[]>(() => {
-    const saved = localStorage.getItem('differently_notes');
-    return saved ? JSON.parse(saved) : [];
+    return loadList<BrainDumpNote>('differently_notes', []);
   });
 
   const [articles, setArticles] = useState<Article[]>(() => {
-    const saved = localStorage.getItem('differently_articles');
-    return saved ? JSON.parse(saved) : INITIAL_ARTICLES;
+    const saved = loadList<Article>('differently_articles', INITIAL_ARTICLES);
+    return saved.length > 0 ? saved : INITIAL_ARTICLES;
   });
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    const saved = localStorage.getItem('differently_messages');
-    return saved ? JSON.parse(saved) : [];
+    return loadList<ChatMessage>('differently_messages', []);
   });
 
   const [projects, setProjects] = useState<Project[]>(() => {
-    const saved = localStorage.getItem('differently_projects');
-    return saved ? JSON.parse(saved) : INITIAL_PROJECTS;
+    return loadList<Project>('differently_projects', INITIAL_PROJECTS);
   });
 
   const [stickers, setStickers] = useState<Sticker[]>(() => {
-    const saved = localStorage.getItem('differently_stickers');
-    return saved ? JSON.parse(saved) : INITIAL_STICKERS;
+    return loadList<Sticker>('differently_stickers', INITIAL_STICKERS);
   });
 
   const [completedCount, setCompletedCount] = useState<number>(() => {
-    const saved = localStorage.getItem('differently_completed_count');
-    return saved ? parseInt(saved, 10) : 2;
+    const saved = loadState<string | null>('differently_completed_count', null);
+    const n = saved === null ? NaN : parseInt(saved, 10);
+    return Number.isFinite(n) ? n : 2;
   });
 
   const [userLevel, setUserLevel] = useState<number>(() => {
-    const saved = localStorage.getItem('differently_user_level');
-    return saved ? parseInt(saved, 10) : 1;
+    const saved = loadState<string | null>('differently_user_level', null);
+    const n = saved === null ? NaN : parseInt(saved, 10);
+    return Number.isFinite(n) ? n : 1;
   });
 
   // Save to localStorage on change
@@ -103,7 +165,11 @@ export default function App() {
     const newCount = completedCount + 1;
     setCompletedCount(newCount);
     if (newCount % 5 === 0) {
-      setUserLevel(prev => prev + 1);
+      // Level dihitung dari jumlah penyelesaian (deterministik), bukan dari
+      // nilai closure userLevel yang bisa basi bila dua penyelesaian
+      // berurutan cepat.
+      const newLevel = newCount / 5 + 1;
+      setUserLevel(newLevel);
       // Unlock next sticker
       setStickers(prev => {
         const locked = prev.find(s => !s.unlocked);
@@ -112,17 +178,17 @@ export default function App() {
         }
         return prev;
       });
-      alert(`🎉 Selamat! Kamu naik ke Level ${userLevel + 1} dan membuka stiker baru!`);
+      showToast(`🎉 Selamat! Kamu naik ke Level ${newLevel} dan membuka stiker baru!`);
     }
   };
 
   // Task actions
   const handleAddTask = (title: string, priority?: string, dueDate?: string) => {
     const newTask: Task = {
-      id: `task-${Date.now()}`,
+      id: uid('task'),
       title,
       completed: false,
-      priority: (priority as any) || 'important-urgent',
+      priority: (priority as Task['priority']) || 'important-urgent',
       dueDate,
     };
     setTasks([newTask, ...tasks]);
@@ -157,7 +223,7 @@ export default function App() {
 
   const handleAddTracker = (item: Omit<TrackerItem, 'id' | 'completed'>) => {
     const newItem: TrackerItem = {
-      id: `tr-${Date.now()}`,
+      id: uid('tr'),
       ...item,
       completed: false,
     };
@@ -171,7 +237,7 @@ export default function App() {
   // Routine actions
   const handleAddRoutine = (routine: Omit<Routine, 'id' | 'completedToday'>) => {
     const newRt: Routine = {
-      id: `rt-${Date.now()}`,
+      id: uid('rt'),
       ...routine,
       completedToday: false,
     };
@@ -196,7 +262,7 @@ export default function App() {
   // Brain Dump Note actions
   const handleAddNote = (note: Omit<BrainDumpNote, 'id' | 'timestamp'>) => {
     const newNote: BrainDumpNote = {
-      id: `note-${Date.now()}`,
+      id: uid('note'),
       ...note,
       timestamp: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
     };
@@ -209,7 +275,7 @@ export default function App() {
 
   const handleConvertNoteToTasks = (newTasks: string[]) => {
     const formatted = newTasks.map((tText, idx) => ({
-      id: `task-conv-${Date.now()}-${idx}`,
+      id: uid(`task-conv-${idx}`),
       title: tText,
       completed: false,
       priority: 'important-urgent' as const,
@@ -220,10 +286,16 @@ export default function App() {
   // Project actions
   const handleAddProject = (proj: Omit<Project, 'id'>) => {
     const newProj: Project = {
-      id: `proj-${Date.now()}`,
+      id: uid('proj'),
       ...proj,
     };
     setProjects([...projects, newProj]);
+  };
+
+  // Article bookmark toggle (dulu: field bookmarked ada tapi tidak ada
+  // tombol apa pun untuk mengubahnya).
+  const handleToggleBookmark = (id: string) => {
+    setArticles(articles.map(a => a.id === id ? { ...a, bookmarked: !a.bookmarked } : a));
   };
 
   return (
@@ -237,6 +309,7 @@ export default function App() {
         userLevel={userLevel}
         completedCount={completedCount}
         stickers={stickers}
+        projects={projects}
         onOpenStickerBook={() => setIsStickerBookOpen(true)}
         onOpenTutorial={() => setIsTutorialOpen(true)}
         onOpenNewProject={() => setActiveTab('projects')}
@@ -301,10 +374,11 @@ export default function App() {
           <DecisionWheelView
             tasks={tasks}
             onBack={() => setActiveTab('home')}
-            onStartTask={(taskId) => {
-              handleToggleTask(taskId);
-              setActiveTab('timer');
-            }}
+            // Dulu: memilih tugas langsung MENANDAI tugas itu selesai
+            // (toggle) padahal pengguna baru mau memulai — dan reward
+            // dihitung ganda (sekali di sini, sekali saat Pomodoro selesai).
+            // Sekarang: hanya pindah ke timer, tugas tetap aktif.
+            onStartTask={() => setActiveTab('timer')}
           />
         )}
         {activeTab === 'timeawareness' && (
@@ -323,6 +397,7 @@ export default function App() {
           <CalendarView
             tasks={tasks}
             onAddTask={handleAddTask}
+            onToggleTask={handleToggleTask}
             onBack={() => setActiveTab('home')}
           />
         )}
@@ -338,6 +413,7 @@ export default function App() {
             articles={articles}
             onAddArticle={(art) => setArticles([art, ...articles])}
             onAddTask={(title) => handleAddTask(title)}
+            onToggleBookmark={handleToggleBookmark}
             onBack={() => setActiveTab('home')}
             onOpenCoaching={() => setActiveTab('coaching')}
           />
@@ -376,6 +452,9 @@ export default function App() {
         onClose={() => setIsStickerBookOpen(false)}
         stickers={stickers}
       />
+
+      {/* Toast non-blokir pengganti alert() */}
+      <ToastHost />
     </div>
   );
 }
